@@ -113,10 +113,10 @@
             Room {{ i + 1 }}
           </h3>
 
-          <button *ngIf="form.rooms.length > 1" type="button" class="danger-btn" (click)="removeRoom(i)">
-
-            Remove
-
+          <button *ngIf="form.rooms.length > 1" type="button" class="danger-btn" (click)="removeRoom(i)"
+            [attr.aria-label]="'Remove room ' + (i + 1)">
+            <span aria-hidden="true">×</span>
+            Remove room
           </button>
 
         </div>
@@ -288,12 +288,17 @@
           <div class="form-group">
             <label>Mobile No. <span class="req">*</span></label>
             <input type="tel" placeholder="Mobile No." [(ngModel)]="form.billingMobile" name="billingMobile"
-              [class.input-error]="bookingForm.submitted && !form.billingMobile" />
+              (ngModelChange)="onBillingMobileChange()" (blur)="findGuestByMobile()"
+              [class.input-error]="bookingForm.submitted && !form.billingMobile" maxlength="20" />
+            <button type="button" class="lookup-guest-btn" (click)="findGuestByMobile()"
+              [disabled]="isLookingUpGuest || !form.billingMobile.trim()">
+              {{ isLookingUpGuest ? 'Searching…' : 'Find guest' }}
+            </button>
           </div>
 
           <div class="form-group">
             <label>Title</label>
-            <select [(ngModel)]="form.billingTitle" name="billingTitle">
+            <select [(ngModel)]="form.billingTitle" name="billingTitle" (ngModelChange)="onCustomerDetailsChange()">
               <option *ngFor="let title of billingNameTitles" [value]="title">{{ title }}</option>
             </select>
           </div>
@@ -301,6 +306,7 @@
           <div class="form-group">
             <label>First Name <span class="req">*</span></label>
             <input type="text" placeholder="First Name" [(ngModel)]="form.billingFirstName" name="billingFirstName"
+              (ngModelChange)="onCustomerDetailsChange()"
               [class.input-error]="bookingForm.submitted && !form.billingFirstName" />
             <div class="field-error" *ngIf="bookingForm.submitted && !form.billingFirstName">
               First Name is required
@@ -310,6 +316,7 @@
           <div class="form-group">
             <label>Last Name <span class="req">*</span></label>
             <input type="text" placeholder="Last Name" [(ngModel)]="form.billingLastName" name="billingLastName"
+              (ngModelChange)="onCustomerDetailsChange()"
               [class.input-error]="bookingForm.submitted && !form.billingLastName" />
             <div class="field-error" *ngIf="bookingForm.submitted && !form.billingLastName">
               Last Name is required
@@ -338,6 +345,9 @@
             <label>GSTIN (Optional)</label>
             <input type="text" placeholder="GSTIN" [(ngModel)]="form.gstin" name="gstin" />
           </div>
+          <div class="guest-lookup-status full-width" *ngIf="isLookingUpGuest">
+            Looking up guest details…
+          </div>
         </div>
       </div>
 
@@ -345,15 +355,15 @@
       <div>
         <h2>Primary Guest Info</h2>
         <label class="checkbox-inline">
-          <input type="checkbox" [(ngModel)]="form.sameAsCustomer" name="sameAsCustomer"
-            (change)="onSameAsCustomerChange()" />
+          <input type="checkbox" [ngModel]="form.sameAsCustomer" name="sameAsCustomer"
+            (ngModelChange)="onSameAsCustomerChange($event)" />
           Same as Customer Details
         </label>
         <div class="form-grid">
 
           <div class="form-group">
             <label>Title</label>
-            <select [(ngModel)]="form.primaryTitle" name="primaryTitle">
+            <select [(ngModel)]="form.primaryTitle" name="primaryTitle" [disabled]="form.sameAsCustomer">
               <option *ngFor="let title of billingNameTitles" [value]="title">{{ title }}</option>
             </select>
           </div>
@@ -361,8 +371,9 @@
           <div class="form-group">
             <label>First Name <span class="req">*</span></label>
             <input type="text" placeholder="First Name" [(ngModel)]="form.primaryFirstName" name="primaryFirstName"
-              [class.input-error]="bookingForm.submitted && !form.primaryFirstName" />
-            <div class="field-error" *ngIf="bookingForm.submitted && !form.primaryFirstName">
+              [disabled]="form.sameAsCustomer"
+              [class.input-error]="bookingForm.submitted && !form.sameAsCustomer && !form.primaryFirstName" />
+            <div class="field-error" *ngIf="bookingForm.submitted && !form.sameAsCustomer && !form.primaryFirstName">
               First Name is required
             </div>
           </div>
@@ -370,8 +381,9 @@
           <div class="form-group full-width">
             <label>Last Name <span class="req">*</span></label>
             <input type="text" placeholder="Last Name" [(ngModel)]="form.primaryLastName" name="primaryLastName"
-              [class.input-error]="bookingForm.submitted && !form.primaryLastName" />
-            <div class="field-error" *ngIf="bookingForm.submitted && !form.primaryLastName">
+              [disabled]="form.sameAsCustomer"
+              [class.input-error]="bookingForm.submitted && !form.sameAsCustomer && !form.primaryLastName" />
+            <div class="field-error" *ngIf="bookingForm.submitted && !form.sameAsCustomer && !form.primaryLastName">
               Last Name is required
             </div>
           </div>
@@ -379,8 +391,9 @@
           <div class="form-group full-width">
             <label>Mobile No. <span class="req">*</span></label>
             <input type="tel" placeholder="Mobile No." [(ngModel)]="form.primaryMobile" name="primaryMobile"
-              [class.input-error]="bookingForm.submitted && !form.primaryMobile" />
-            <div class="field-error" *ngIf="bookingForm.submitted && !form.primaryMobile">
+              [disabled]="form.sameAsCustomer"
+              [class.input-error]="bookingForm.submitted && !form.sameAsCustomer && !form.primaryMobile" />
+            <div class="field-error" *ngIf="bookingForm.submitted && !form.sameAsCustomer && !form.primaryMobile">
               Mobile No. is required
             </div>
           </div>
@@ -447,7 +460,7 @@
       <!-- <button type="submit" class="primary-btn" [disabled]="isLoading">
         @if (isLoading) { Saving… } @else { Save Booking }
       </button> -->
-      <button type="submit" [disabled]="isLoading">
+      <button type="submit" class="primary-btn save-btn" [disabled]="isLoading">
 
         <span *ngIf="!isLoading">
           Save Booking
@@ -458,10 +471,66 @@
         </span>
 
       </button>
-      <button type="button" class="secondary-btn" (click)="cancel()" [disabled]="isLoading">
+      <button type="button" class="secondary-btn cancel-btn" (click)="cancel()" [disabled]="isLoading">
         Cancel
       </button>
     </div>
 
   </form>
+
+  <div class="guest-history-overlay" *ngIf="showGuestHistoryModal"
+    (click)="closeGuestHistoryModal()" (keydown.escape)="closeGuestHistoryModal()">
+    <section class="guest-history-dialog" role="dialog" aria-modal="true" aria-labelledby="guest-history-title"
+      (click)="$event.stopPropagation()">
+      <header class="guest-history-header">
+        <div>
+          <span class="guest-history-eyebrow">{{ guestFound ? 'Returning guest' : 'New guest' }}</span>
+          <h2 id="guest-history-title">{{ guestFound ? 'Guest visit history' : 'Guest not found' }}</h2>
+          <p>{{ form.billingMobile }}</p>
+        </div>
+        <button type="button" class="guest-history-close" aria-label="Close guest history"
+          (click)="closeGuestHistoryModal()">×</button>
+      </header>
+
+      <div class="guest-history-summary">
+        <strong>{{ guestVisitCount }}</strong>
+        <div>
+          <b>{{ guestVisitCount === 1 ? 'previous stay' : 'previous stays' }}</b>
+          <span>Completed visits recorded</span>
+        </div>
+      </div>
+
+      <p class="guest-history-empty" *ngIf="!guestFound">
+        No saved guest matches this mobile number. Enter the guest details in the booking form.
+      </p>
+      <p class="guest-history-empty" *ngIf="guestFound && guestVisits.length === 0">
+        Guest profile found, but there are no completed stays yet.
+      </p>
+
+      <div class="guest-history-table-wrap" *ngIf="guestVisits.length > 0">
+        <table class="guest-history-table">
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Booked on</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let visit of guestVisits">
+              <td>{{ visit.bookingNumber }}</td>
+              <td>{{ visit.bookingDate | date:'mediumDate' }}</td>
+              <td>{{ visit.checkIn ? (visit.checkIn | date:'medium') : '—' }}</td>
+              <td>{{ visit.checkOut ? (visit.checkOut | date:'medium') : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="guest-history-footer">
+        <button type="button" class="primary-btn" (click)="closeGuestHistoryModal()">Continue booking</button>
+      </footer>
+    </section>
+  </div>
 </div>

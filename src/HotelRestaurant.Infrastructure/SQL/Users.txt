@@ -12,3 +12,5 @@ Role      User
 Username  hoteluser
 Email     user@smartluth.com
 Password  User@123
+
+324234323

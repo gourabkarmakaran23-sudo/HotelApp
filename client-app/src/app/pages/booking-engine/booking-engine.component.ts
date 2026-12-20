@@ -65,6 +65,13 @@ export class BookingEngineComponent implements OnInit {
   roomTypesList: any[] = [];
   paymentMethods: any[] = [];
   sameDayShortStayMessage = '';
+  guestVisitCount = 0;
+  guestVisits: any[] = [];
+  guestFound = false;
+  showGuestHistoryModal = false;
+  isLookingUpGuest = false;
+  private guestLookupRequestId = 0;
+  private lastGuestLookupMobile = '';
 
   isEditMode = false;
   bookingId = 0;
@@ -720,12 +727,15 @@ export class BookingEngineComponent implements OnInit {
         'Please select a Payment Mode.'],
       [this.form.advanceAmount > 0 && !this.form.advanceRemarks?.trim(),
         'Please provide remarks for the advance payment.'],
-      [!this.form.primaryFirstName?.trim(),
+      [!this.form.sameAsCustomer && !this.form.primaryFirstName?.trim(),
         'Primary Guest First Name cannot be blank.'],
-      [!this.form.primaryLastName?.trim(),
+      [!this.form.sameAsCustomer && !this.form.primaryLastName?.trim(),
         'Primary Guest Last Name cannot be blank.'],
-      [!this.form.primaryMobile?.trim(),
+      [!this.form.sameAsCustomer && !this.form.primaryMobile?.trim(),
         'Primary Guest Mobile Number cannot be blank.'],
+      [this.form.billingMobile.replace(/\D/g, '').length < 7 ||
+        /^0+$/.test(this.form.billingMobile.replace(/\D/g, '')),
+        'Enter a valid customer mobile number.'],
     ];
     for (const room of this.form.rooms) {
 
@@ -864,13 +874,109 @@ export class BookingEngineComponent implements OnInit {
     }
   }
 
-  onSameAsCustomerChange(): void {
+  onSameAsCustomerChange(isSameAsCustomer: boolean): void {
+    this.form.sameAsCustomer = isSameAsCustomer;
     if (this.form.sameAsCustomer) {
-      this.form.primaryTitle = this.form.billingTitle;
-      this.form.primaryFirstName = this.form.billingFirstName;
-      this.form.primaryLastName = this.form.billingLastName;
-      this.form.primaryMobile = this.form.billingMobile;
+      this.copyCustomerToPrimaryGuest();
     }
+  }
+
+  onCustomerDetailsChange(): void {
+    if (this.form.sameAsCustomer) {
+      this.copyCustomerToPrimaryGuest();
+    }
+  }
+
+  onBillingMobileChange(): void {
+    const mobile = this.normalizeMobile(this.form.billingMobile);
+    this.guestLookupRequestId++;
+    this.isLookingUpGuest = false;
+    this.guestVisitCount = 0;
+    this.guestVisits = [];
+    this.guestFound = false;
+    this.showGuestHistoryModal = false;
+
+    if (this.lastGuestLookupMobile && mobile !== this.lastGuestLookupMobile) {
+      this.form.billingTitle = '';
+      this.form.billingFirstName = '';
+      this.form.billingLastName = '';
+      this.form.billingAddress = '';
+      this.form.email = '';
+      this.form.gstin = '';
+      this.lastGuestLookupMobile = '';
+    }
+
+    this.onCustomerDetailsChange();
+  }
+
+  findGuestByMobile(): void {
+    const mobile = this.normalizeMobile(this.form.billingMobile);
+    if (mobile.length < 7) return;
+
+    const requestId = ++this.guestLookupRequestId;
+    this.isLookingUpGuest = true;
+    this.bookingService.getGuestByMobile(mobile).subscribe({
+      next: (guest) => {
+        if (requestId !== this.guestLookupRequestId ||
+            mobile !== this.normalizeMobile(this.form.billingMobile)) return;
+
+        this.isLookingUpGuest = false;
+        if (!guest.found) {
+          this.guestVisitCount = 0;
+          this.guestVisits = [];
+          this.guestFound = false;
+          this.showGuestHistoryModal = true;
+          this.lastGuestLookupMobile = '';
+          return;
+        }
+
+        this.guestFound = true;
+        this.lastGuestLookupMobile = mobile;
+        this.form.billingTitle = guest.title || '';
+        this.form.billingFirstName = guest.firstName || '';
+        this.form.billingLastName = guest.lastName || '';
+        this.form.billingMobile = guest.mobile || mobile;
+        this.form.billingAddress = guest.address || '';
+        this.form.email = guest.email || '';
+        this.form.gstin = guest.gstin || '';
+        this.form.nationality = guest.nationality || 'Indian';
+        this.guestVisitCount = guest.visitCount || 0;
+        this.guestVisits = guest.visits || [];
+        this.showGuestHistoryModal = true;
+        this.onCustomerDetailsChange();
+      },
+      error: (error) => {
+        if (requestId !== this.guestLookupRequestId ||
+            mobile !== this.normalizeMobile(this.form.billingMobile)) return;
+
+        this.isLookingUpGuest = false;
+        console.error('Failed to find guest by mobile number:', error);
+        const modelErrors = error.error?.errors as Record<string, string[]> | undefined;
+        const validationMessage = modelErrors ? Object.values(modelErrors).flat()[0] : undefined;
+        const staleLookupRoute = error.status === 400 &&
+          modelErrors?.['id']?.some(message => message.includes('guest-by-mobile'));
+        this.alertService.error(
+          staleLookupRoute
+            ? 'The booking API is out of date. Restart the backend, then try guest lookup again.'
+            : error.error?.message || validationMessage || 'Could not look up guest details. Please try again.'
+        );
+      }
+    });
+  }
+
+  private normalizeMobile(mobile: string): string {
+    return (mobile || '').replace(/\D/g, '');
+  }
+
+  private copyCustomerToPrimaryGuest(): void {
+    this.form.primaryTitle = this.form.billingTitle;
+    this.form.primaryFirstName = this.form.billingFirstName;
+    this.form.primaryLastName = this.form.billingLastName;
+    this.form.primaryMobile = this.form.billingMobile;
+  }
+
+  closeGuestHistoryModal(): void {
+    this.showGuestHistoryModal = false;
   }
 
   cancel(): void {

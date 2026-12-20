@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using HotelRestaurant.Core.Entities;
 using HotelRestaurant.Application.DTOs;
 using HotelRestaurant.Core.Interfaces;
@@ -54,6 +55,76 @@ namespace HotelRestaurant.Api.Controllers
             {
                 return StatusCode(500, $"Internal Database Error processing stay: {ex.Message}");
             }
+        }
+
+        [Authorize]
+        [HttpGet("guest-by-mobile")]
+        public async Task<IActionResult> GetGuestByMobile([FromQuery] string mobile)
+        {
+            var normalizedMobile = new string((mobile ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (normalizedMobile.Length < 7)
+                return BadRequest(new { message = "Enter a valid mobile number." });
+
+            var canViewAllHotels = string.Equals(
+                User.FindFirst("can_view_all_hotels")?.Value,
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+            int? hotelId = null;
+            if (User.IsInRole("SuperAdmin") && canViewAllHotels)
+            {
+                if (int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+                    && selectedHotelId > 0)
+                {
+                    hotelId = selectedHotelId;
+                }
+            }
+            else if (int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId)
+                && assignedHotelId > 0)
+            {
+                hotelId = assignedHotelId;
+            }
+
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before searching for a guest." });
+
+            var guests = await _unitOfWork.Guests.GetAllQueryable()
+                .Where(g => g.HotelId == hotelId.Value && g.Phone == normalizedMobile)
+                .Include(g => g.Bookings.Where(b =>
+                    b.HotelId == hotelId.Value &&
+                    (b.Status == BookingStatus.CheckedOut || b.Status == BookingStatus.Completed)))
+                    .ThenInclude(b => b.ReservationRooms)
+                .ToListAsync();
+
+            var guest = guests.OrderByDescending(g => g.Id).FirstOrDefault();
+            var visits = guests
+                .SelectMany(g => g.Bookings)
+                .OrderByDescending(b => b.BookingDate)
+                .Select(b => new
+                {
+                    bookingNumber = b.BookingNumber,
+                    bookingDate = b.BookingDate,
+                    checkIn = b.ReservationRooms.OrderBy(r => r.CheckInDate).Select(r => (DateTime?)r.CheckInDate).FirstOrDefault(),
+                    checkOut = b.ReservationRooms.OrderByDescending(r => r.CheckOutDate).Select(r => (DateTime?)r.CheckOutDate).FirstOrDefault()
+                })
+                .ToList();
+
+            if (guest == null)
+                return Ok(new { found = false, visitCount = 0, visits = Array.Empty<object>() });
+
+            return Ok(new
+            {
+                found = true,
+                title = guest.Title,
+                firstName = guest.FirstName,
+                lastName = guest.LastName,
+                mobile = guest.Phone,
+                address = guest.Address,
+                email = guest.Email,
+                gstin = guest.Gstin,
+                nationality = guest.Nationality,
+                visitCount = visits.Count,
+                visits
+            });
         }
         #endregion
 
@@ -209,6 +280,10 @@ namespace HotelRestaurant.Api.Controllers
 
                 return Ok(new { success = true, message = "Booking checked out successfully." });
             }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
             catch (Exception ex)
             {
                 return StatusCode(500, $"Internal Server Error while checking out booking: {ex.Message}");
@@ -218,7 +293,7 @@ namespace HotelRestaurant.Api.Controllers
 
         #region GetBookingById
 
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetBookingById(int id)
         {
             var result =

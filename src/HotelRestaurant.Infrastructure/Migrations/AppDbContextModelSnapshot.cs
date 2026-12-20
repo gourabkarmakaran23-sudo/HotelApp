@@ -954,6 +954,11 @@ namespace HotelRestaurant.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Gstin")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("HotelId")
                         .HasColumnType("integer");
 
@@ -989,6 +994,10 @@ namespace HotelRestaurant.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("HotelId");
+
+                    b.HasIndex("HotelId", "Phone")
+                        .IsUnique()
+                        .HasFilter("\"Phone\" <> '' AND \"Phone\" !~ '^0+$'");
 
                     b.ToTable("Guests");
                 });

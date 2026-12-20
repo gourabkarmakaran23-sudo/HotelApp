@@ -13,6 +13,7 @@ public class Guest : BaseEntity,IMultiHotelEntity
         public string Email { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
+        public string Gstin { get; set; } = string.Empty;
         public string NationalId { get; set; } = string.Empty;
         public DateTime? DateOfBirth { get; set; }
         public string Nationality { get; set; } = "Indian";

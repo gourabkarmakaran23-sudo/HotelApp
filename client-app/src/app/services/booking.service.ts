@@ -15,6 +15,11 @@ export class BookingService {
   createReservation(bookingFormPayload: any): Observable<any> {
     return this.http.post<any>(this.baseUrl, bookingFormPayload);
   }
+
+  getGuestByMobile(mobile: string): Observable<any> {
+    const params = new HttpParams().set('mobile', mobile.trim());
+    return this.http.get<any>(`${this.baseUrl}/guest-by-mobile`, { params });
+  }
    getCheckInList(): Observable<any> {
     return this.http.get(`${this.baseUrl}/checkin-list`);
   }

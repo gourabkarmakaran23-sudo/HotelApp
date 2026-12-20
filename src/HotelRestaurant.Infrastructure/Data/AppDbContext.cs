@@ -383,6 +383,14 @@ namespace HotelRestaurant.Infrastructure.Data
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
+            modelBuilder.Entity<Guest>(entity =>
+            {
+                entity.Property(g => g.Gstin).HasMaxLength(20);
+                entity.HasIndex(g => new { g.HotelId, g.Phone })
+                    .IsUnique()
+                    .HasFilter("\"Phone\" <> '' AND \"Phone\" !~ '^0+$'");
+            });
+
             // 2. Add properties mappings within OnModelCreating()
             modelBuilder.Entity<BedType>(e =>
             {
