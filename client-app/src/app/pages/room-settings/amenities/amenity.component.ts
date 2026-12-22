@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-amenities',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './amenity.component.html', // এটি আপডেট করুন
-  styleUrls: ['./amenity.component.scss']
+    selector: 'app-amenities',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './amenity.component.html', // এটি আপডেট করুন
+    styleUrls: ['./amenity.component.scss']
 })
 export class AmenitiesComponent implements OnInit {
   amenities: any[] = [];

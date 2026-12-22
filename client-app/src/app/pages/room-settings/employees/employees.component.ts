@@ -6,11 +6,10 @@ import { AuthService } from '../../../services/auth.service';
 import { EmployeePayload, EmployeeRecord, MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-employees',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './employees.component.html',
-  styleUrls: ['./employees.component.scss']
+    selector: 'app-employees',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './employees.component.html',
+    styleUrls: ['./employees.component.scss']
 })
 export class EmployeesComponent implements OnInit {
   employees: EmployeeRecord[] = [];

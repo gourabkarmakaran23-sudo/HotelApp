@@ -3,11 +3,9 @@ import { CommonModule } from '@angular/common';
 import { CustomAlertService } from '../../../services/custom-alert.service';
 
 @Component({
-  selector: 'app-custom-alert',
-  standalone: true,
-  imports: [CommonModule],
-
-  template: `
+    selector: 'app-custom-alert',
+    imports: [CommonModule],
+    template: `
     @if (alert.state().visible) {
 
       <div class="alert-overlay" (click)="onOverlayClick($event)">
@@ -88,8 +86,7 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
       </div>
     }
   `,
-
-  styles: [`
+    styles: [`
 
     .alert-overlay {
       position: fixed;

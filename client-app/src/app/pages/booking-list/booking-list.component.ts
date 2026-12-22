@@ -41,11 +41,10 @@ export interface ToggleableColumn {
 }
 
 @Component({
-  selector: 'app-booking-list',
-  standalone: true,
-  imports: [CommonModule, FormsModule, AgGridAngular],
-  templateUrl: './booking-list.component.html',
-  styleUrls: ['./booking-list.component.scss']
+    selector: 'app-booking-list',
+    imports: [CommonModule, FormsModule, AgGridAngular],
+    templateUrl: './booking-list.component.html',
+    styleUrls: ['./booking-list.component.scss']
 })
 export class BookingListComponent implements OnInit {
   private gridApi!: GridApi;

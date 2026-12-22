@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-tax',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './tax.component.html',
-  styleUrls: ['./tax.component.scss']
+    selector: 'app-tax',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './tax.component.html',
+    styleUrls: ['./tax.component.scss']
 })
 export class TaxComponent implements OnInit {
   taxes: any[] = [];

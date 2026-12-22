@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-cash-book',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './cash-book.component.html'
+    selector: 'app-cash-book',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './cash-book.component.html'
 })
 export class CashBookComponent {
   fromDate = '2026-07-01';

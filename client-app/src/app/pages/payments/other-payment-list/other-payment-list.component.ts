@@ -6,11 +6,10 @@ import { RouterModule, Router } from '@angular/router';
 import { CustomAlertService } from '../../../services/custom-alert.service'; // 👈 কাস্টম অ্যালার্ট সার্ভিস ইমপোর্ট
 
 @Component({
-  selector: 'app-other-payment',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
-  templateUrl: './other-payment-list.component.html',
-  styleUrls: ['./other-payment-list.component.scss']
+    selector: 'app-other-payment',
+    imports: [CommonModule, ReactiveFormsModule, RouterModule],
+    templateUrl: './other-payment-list.component.html',
+    styleUrls: ['./other-payment-list.component.scss']
 })
 export class OtherPaymentListComponent implements OnInit {
   savedInvoices: any[] = [];

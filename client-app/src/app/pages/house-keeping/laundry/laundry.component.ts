@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { HouseKeepingService } from '../../../services/house-keeping.service';
 
 @Component({
-  selector: 'app-laundry',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './laundry.component.html',
-  styleUrls: ['../house-keeping-shared.css']
+    selector: 'app-laundry',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './laundry.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class LaundryComponent implements OnInit {
   laundryForm!: FormGroup;

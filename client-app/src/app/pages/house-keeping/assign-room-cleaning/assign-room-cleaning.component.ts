@@ -6,11 +6,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 import { forkJoin } from 'rxjs'; // 🚀 Used to join both API calls concurrently
 
 @Component({
-  selector: 'app-assign-room-cleaning',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
-  templateUrl: './assign-room-cleaning.component.html',
-  styleUrls: ['../house-keeping-shared.css']
+    selector: 'app-assign-room-cleaning',
+    imports: [CommonModule, ReactiveFormsModule, FormsModule],
+    templateUrl: './assign-room-cleaning.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class AssignRoomCleaningComponent implements OnInit {
   filterForm!: FormGroup;

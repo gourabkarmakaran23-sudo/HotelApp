@@ -4,11 +4,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-stock-details',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './stock-details.component.html',
-  styleUrls: ['./stock-details.component.css']
+    selector: 'app-stock-details',
+    imports: [CommonModule],
+    templateUrl: './stock-details.component.html',
+    styleUrls: ['./stock-details.component.css']
 })
 export class StockDetailsComponent implements OnInit {
   currentItemName = '';

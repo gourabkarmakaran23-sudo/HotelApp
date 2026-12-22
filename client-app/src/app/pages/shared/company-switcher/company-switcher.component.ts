@@ -4,10 +4,9 @@ import { AuthService } from '../../../services/auth.service';
 import { CompanyLookupDto, CompanyService } from '../../../services/company.service';
 
 @Component({
-  selector: 'app-company-switcher',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-company-switcher',
+    imports: [CommonModule],
+    template: `
     <div class="company-switcher" *ngIf="isSuperAdmin">
       <label for="activeCompany">Company:</label>
       <select [value]="activeCompanyId ?? 0" (change)="onCompanyChange($event)">
@@ -18,7 +17,7 @@ import { CompanyLookupDto, CompanyService } from '../../../services/company.serv
       </select>
     </div>
   `,
-  styles: [`
+    styles: [`
     .company-switcher {
       display: flex;
       align-items: center;

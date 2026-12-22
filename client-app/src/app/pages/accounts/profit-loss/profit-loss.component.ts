@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-profit-loss',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './profit-loss.component.html'
+    selector: 'app-profit-loss',
+    imports: [CommonModule],
+    templateUrl: './profit-loss.component.html'
 })
 export class ProfitLossComponent {
   incomeItems = [

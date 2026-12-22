@@ -9,11 +9,10 @@ import { MasterService } from '../../services/master.service';
 import { BookingService } from '../../services/booking.service';
 
 @Component({
-  selector: 'app-checkout',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './checkout.component.html',
-  styleUrls: ['./checkout.component.scss']
+    selector: 'app-checkout',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './checkout.component.html',
+    styleUrls: ['./checkout.component.scss']
 })
 export class CheckoutComponent implements OnInit {
   bookingId: number | null = null;

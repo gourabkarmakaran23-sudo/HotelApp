@@ -4,11 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-agent-commission',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './agent-commission.component.html',
-  styleUrls: ['./agent-commission.component.scss'] // Sharing the same styling framework directly!
+    selector: 'app-agent-commission',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './agent-commission.component.html',
+    styleUrls: ['./agent-commission.component.scss'] // Sharing the same styling framework directly!
 })
 export class AgentCommissionComponent implements OnInit {
   commissions: any[] = [];

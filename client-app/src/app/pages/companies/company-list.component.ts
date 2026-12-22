@@ -4,10 +4,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CompanyService, CompanyDto, CreateCompanyDto, CompanyLookupDto } from '../../services/company.service';
 
 @Component({
-  selector: 'app-company-list',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  template: `
+    selector: 'app-company-list',
+    imports: [CommonModule, ReactiveFormsModule],
+    template: `
     <div class="page-shell">
       <header class="page-header">
         <div>
@@ -95,7 +94,7 @@ import { CompanyService, CompanyDto, CreateCompanyDto, CompanyLookupDto } from '
       </section>
     </div>
   `,
-  styles: [`
+    styles: [`
     .page-shell { padding: 1.5rem; }
     .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
     .eyebrow { text-transform: uppercase; letter-spacing: 0.08em; color: #3b82f6; font-size: 0.75rem; font-weight: 700; margin: 0 0 0.25rem; }

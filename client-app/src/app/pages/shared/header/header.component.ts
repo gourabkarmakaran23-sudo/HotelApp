@@ -6,11 +6,10 @@ import { HotelSwitcherComponent } from '../hotel-switcher/hotel-switcher.compone
 import { CompanySwitcherComponent } from '../company-switcher/company-switcher.component';
 
 @Component({
-  selector: 'app-header',
-  standalone: true,
-  imports: [RouterModule, CommonModule, HotelSwitcherComponent, CompanySwitcherComponent],
-  templateUrl: './header.component.html',
-  styleUrls: ['./header.component.scss']
+    selector: 'app-header',
+    imports: [RouterModule, CommonModule, HotelSwitcherComponent, CompanySwitcherComponent],
+    templateUrl: './header.component.html',
+    styleUrls: ['./header.component.scss']
 })
 export class HeaderComponent implements OnInit, OnDestroy {
   @Output() sidebarToggle = new EventEmitter<void>();

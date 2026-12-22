@@ -5,11 +5,10 @@ import { HouseKeepingService } from '../../../services/house-keeping.service';
 import { CustomAlertService } from '../../../services/custom-alert.service';
 
 @Component({
-  selector: 'app-checklist',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './checklist.component.html',
-  styleUrls: ['../house-keeping-shared.css']
+    selector: 'app-checklist',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './checklist.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class ChecklistComponent implements OnInit {
   checklistForm!: FormGroup;

@@ -4,11 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-purchase-return',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './purchase-return.component.html',
-  styleUrls: ['./purchase-return.component.scss'] // Use shared styles
+    selector: 'app-purchase-return',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './purchase-return.component.html',
+    styleUrls: ['./purchase-return.component.scss'] // Use shared styles
 })
 export class PurchaseReturnComponent implements OnInit {
   returns: any[] = [];

@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-coa-print',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './coa-print.component.html'
+    selector: 'app-coa-print',
+    imports: [CommonModule],
+    templateUrl: './coa-print.component.html'
 })
 export class CoaPrintComponent {
   // Chart of Account Tree representation rendering Image 5

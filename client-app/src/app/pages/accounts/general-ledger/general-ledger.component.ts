@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-general-ledger',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './general-ledger.component.html'
+    selector: 'app-general-ledger',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './general-ledger.component.html'
 })
 export class GeneralLedgerComponent {
   glHead = '';

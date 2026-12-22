@@ -714,4 +714,15 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
 ) why  that need to fixed. And Same as Customer Details checkbox is not working properly fixed it. ANd 3rd one when one Guest is already saved in our system when we search him with his/her mobile no the data should be auto populated I mean the Guest details like TItle, FIrstName, LastName, Billing Address. Email, GSTIN. Also we need an List how many time he/her visit the hotel. And Remove ROom button is not looks good we need to change it. ANd Mobile Number should be UNique. And Save Booking and Cancel Button also not looks good  which should be look good. #attachment:Pasted Image #attachment:Pasted Image 2 #attachment:Pasted Image 3 
 
 
+--Prompt 20Dec 2026
 
+
+I want to Integrate here Payment Gateway 
+Integration and Whatapps and Messaging
+Integration and OTA Integration. Can you 
+told me How to do this Integration.
+Also I need one information How I Host 
+this application in cloud and what was the cost of
+this including domain cost server cost database cost 
+and all. ANd give  some suggetion where I can buy
+domain in low cost. And lost cost for server and all.

@@ -51,11 +51,10 @@ import { BookingForm } from '../../models/booking.models';
 // }
 
 @Component({
-  selector: 'app-booking-engine',
-  standalone: true,
-  imports: [CommonModule, FormsModule, CustomAlertComponent],  // ← alert component imported
-  templateUrl: './booking-engine.component.html',
-  styleUrls: ['./booking-engine.component.scss']
+    selector: 'app-booking-engine',
+    imports: [CommonModule, FormsModule, CustomAlertComponent], // ← alert component imported
+    templateUrl: './booking-engine.component.html',
+    styleUrls: ['./booking-engine.component.scss']
 })
 export class BookingEngineComponent implements OnInit {
 

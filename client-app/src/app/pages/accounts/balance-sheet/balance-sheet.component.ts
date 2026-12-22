@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-balance-sheet',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './balance-sheet.component.html'
+    selector: 'app-balance-sheet',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './balance-sheet.component.html'
 })
 export class BalanceSheetComponent {
   fromDate = '2026-04-30';

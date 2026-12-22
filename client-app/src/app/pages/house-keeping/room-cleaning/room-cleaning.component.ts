@@ -6,11 +6,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 import { forkJoin } from 'rxjs';
 
 @Component({
-  selector: 'app-room-cleaning',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './room-cleaning.component.html',
-  styleUrls: ['../house-keeping-shared.css']
+    selector: 'app-room-cleaning',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './room-cleaning.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class RoomCleaningComponent implements OnInit {
   cleaningForm!: FormGroup;

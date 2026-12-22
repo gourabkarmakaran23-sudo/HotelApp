@@ -5,10 +5,9 @@ import { RouterLink } from '@angular/router';
 import { MenuPermissionOption, MenuPermissionsService } from '../../services/menu-permissions.service';
 
 @Component({
-  selector: 'app-menu-rights',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
-  template: `
+    selector: 'app-menu-rights',
+    imports: [CommonModule, FormsModule, RouterLink],
+    template: `
     <section class="permission-page">
       <header class="page-header">
         <div>
@@ -66,7 +65,7 @@ import { MenuPermissionOption, MenuPermissionsService } from '../../services/men
       </footer>
     </section>
   `,
-  styles: [`
+    styles: [`
     .permission-page { min-width: 0; background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; padding: 20px; color: #182335; }
     .page-header { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid #e1e5eb; }
     h1 { margin: 0; font-size: 22px; }

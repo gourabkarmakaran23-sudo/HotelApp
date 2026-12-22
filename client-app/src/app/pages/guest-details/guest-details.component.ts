@@ -3,11 +3,10 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
-  selector: 'app-guest-details',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './guest-details.component.html',
-  styleUrls: ['./guest-details.component.scss']
+    selector: 'app-guest-details',
+    imports: [CommonModule],
+    templateUrl: './guest-details.component.html',
+    styleUrls: ['./guest-details.component.scss']
 })
 export class GuestDetailsComponent {
   id: string | null = null;

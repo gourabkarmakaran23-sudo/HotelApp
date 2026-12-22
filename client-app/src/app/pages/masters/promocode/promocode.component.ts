@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-promos',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './promocode.component.html', // এটি আপডেট করুন
-  styleUrls: ['./promocode.component.scss']
+    selector: 'app-promos',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './promocode.component.html', // এটি আপডেট করুন
+    styleUrls: ['./promocode.component.scss']
 })
 export class PromocodeComponent implements OnInit {
   promocodes: any[] = [];

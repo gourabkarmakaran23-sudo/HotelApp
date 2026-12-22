@@ -5,11 +5,10 @@ import { Observable } from 'rxjs';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-floor-plan',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './floor-plan.component.html',
-  styleUrls: ['./floor-plan.component.css'] // Changed from shared placeholder
+    selector: 'app-floor-plan',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './floor-plan.component.html',
+    styleUrls: ['./floor-plan.component.css'] // Changed from shared placeholder
 })
 export class FloorPlanComponent implements OnInit {
   collectionList: any[] = [];

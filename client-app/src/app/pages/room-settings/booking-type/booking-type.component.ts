@@ -5,11 +5,10 @@ import { MasterService } from '../../../services/master.service';
 import { Observable } from 'rxjs/internal/Observable';
 
 @Component({
-  selector: 'app-booking-type',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './booking-type.component.html',
-  styleUrls: ['./booking-type.component.scss']
+    selector: 'app-booking-type',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './booking-type.component.html',
+    styleUrls: ['./booking-type.component.scss']
 })
 export class BookingTypeComponent implements OnInit {
   collectionList: any[] = [];

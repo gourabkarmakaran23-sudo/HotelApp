@@ -4,8 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { AgGridAngular } from 'ag-grid-angular';
 import { ColDef, GridOptions } from 'ag-grid-community';
-import 'ag-grid-community/styles/ag-grid.css';
-import 'ag-grid-community/styles/ag-theme-quartz.css';
 
 import { DashboardService } from '../../services/dashboard.service';
 import { DashboardSummary, DashboardStats, RoomTypeBookingHistoryRow } from '../../models/dashboard.models';
@@ -28,11 +26,10 @@ interface BookingData {
 }
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AgGridAngular],
-  templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss']
+    selector: 'app-dashboard',
+    imports: [CommonModule, FormsModule, RouterLink, AgGridAngular],
+    templateUrl: './dashboard.component.html',
+    styleUrls: ['./dashboard.component.scss']
 })
 export class DashboardComponent implements OnInit {
   @ViewChild('agGrid') agGrid!: AgGridAngular;

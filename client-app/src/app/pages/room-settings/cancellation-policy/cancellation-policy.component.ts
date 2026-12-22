@@ -4,12 +4,10 @@ import { CommonModule } from '@angular/common';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-cancellation',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './cancellation-policy.component.html',
-  styleUrls:['./cancellation-policy.component.scss']
-
+    selector: 'app-cancellation',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './cancellation-policy.component.html',
+    styleUrls: ['./cancellation-policy.component.scss']
 })
 export class CancellationPolicyComponent implements OnInit {
   policies: any[] = [];

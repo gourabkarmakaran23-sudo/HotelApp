@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-journal-voucher',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './journal-voucher.component.html'
+    selector: 'app-journal-voucher',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './journal-voucher.component.html'
 })
 export class JournalVoucherComponent {
   voucherNo = 'JV-2026-001';

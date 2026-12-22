@@ -29,11 +29,10 @@ interface GuestRow {
 }
 
 @Component({
-  selector: 'app-checkin',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './checkin.component.html',
-  styleUrls: ['./checkin.component.scss']
+    selector: 'app-checkin',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './checkin.component.html',
+    styleUrls: ['./checkin.component.scss']
 })
 export class CheckinComponent implements OnInit {
 

@@ -4,10 +4,9 @@ import { AuthService } from '../../services/auth.service';
 import { HotelService, HotelLookupDto } from '../../services/hotel.service';
 
 @Component({
-  selector: 'app-hotel-switcher',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-hotel-switcher',
+    imports: [CommonModule],
+    template: `
     <div class="hotel-switcher" *ngIf="isSuperAdmin">
       <label for="activeHotel">Property: </label>
       <select [value]="activeHotelId ?? 0" (change)="onHotelChange($event)">
@@ -18,7 +17,7 @@ import { HotelService, HotelLookupDto } from '../../services/hotel.service';
       </select>
     </div>
   `,
-  styles: [`
+    styles: [`
     .hotel-switcher { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
     select { padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid #d1d5db; background: #fff; }
   `]

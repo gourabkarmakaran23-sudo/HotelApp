@@ -7,11 +7,10 @@ import { catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 
 @Component({
-  selector: 'app-commission-agent',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './commission-agent.component.html',
-  styleUrls: ['./commission-agent.component.scss']
+    selector: 'app-commission-agent',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './commission-agent.component.html',
+    styleUrls: ['./commission-agent.component.scss']
 })
 export class CommissionAgentComponent implements OnInit {
   agents: CommissionAgent[] = [];

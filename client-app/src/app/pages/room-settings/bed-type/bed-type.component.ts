@@ -5,11 +5,10 @@ import { MasterService } from '../../../services/master.service';
 import { Observable } from 'rxjs/internal/Observable';
 
 @Component({
-  selector: 'app-bed-type',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './bed-type.component.html',
-  styleUrls: ['./bed-type.component.scss']
+    selector: 'app-bed-type',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './bed-type.component.html',
+    styleUrls: ['./bed-type.component.scss']
 })
 export class BedTypeComponent implements OnInit {
   collectionList: any[] = [];

@@ -7,11 +7,10 @@ import { CustomAlertService } from '../../services/custom-alert.service';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-room',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
-  templateUrl: './room.component.html',
-  styleUrls: ['./room.component.scss']
+    selector: 'app-room',
+    imports: [CommonModule, ReactiveFormsModule, FormsModule],
+    templateUrl: './room.component.html',
+    styleUrls: ['./room.component.scss']
 })
 export class RoomComponent implements OnInit {
   rooms: any[] = [];

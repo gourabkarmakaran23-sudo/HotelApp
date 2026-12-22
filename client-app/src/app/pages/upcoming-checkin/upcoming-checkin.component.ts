@@ -28,11 +28,10 @@ interface BookingRow {
 
 
 @Component({
-  selector: 'app-upcoming-checkin',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './upcoming-checkin.component.html',
-  styleUrls: ['./upcoming-checkin.component.scss']
+    selector: 'app-upcoming-checkin',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './upcoming-checkin.component.html',
+    styleUrls: ['./upcoming-checkin.component.scss']
 })
 export class UpcomingCheckinComponent implements OnInit {
   bookings: BookingRow[] = [];

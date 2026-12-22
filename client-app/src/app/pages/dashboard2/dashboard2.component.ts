@@ -17,11 +17,10 @@ interface HotelRoom {
 }
 
 @Component({
-  selector: 'app-dashboard2',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './dashboard2.component.html',
-  styleUrls: ['./dashboard2.component.scss']
+    selector: 'app-dashboard2',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './dashboard2.component.html',
+    styleUrls: ['./dashboard2.component.scss']
 })
 export class Dashboard2Component implements OnInit, OnDestroy {
   @ViewChild('overviewChartCanvas') overviewChartCanvas!: ElementRef<HTMLCanvasElement>;

@@ -20,11 +20,10 @@ interface GuestProfile {
 }
 
 @Component({
-  selector: 'app-add-guest',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './add-guest.component.html',
-  styleUrls: ['./add-guest.component.scss']
+    selector: 'app-add-guest',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './add-guest.component.html',
+    styleUrls: ['./add-guest.component.scss']
 })
 export class AddGuestComponent implements OnInit {
   bookingId: number | null = null;

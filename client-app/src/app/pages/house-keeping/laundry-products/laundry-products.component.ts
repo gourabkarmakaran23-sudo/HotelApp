@@ -5,11 +5,10 @@ import { HouseKeepingService } from '../../../services/house-keeping.service';
 import { CustomAlertService } from '../../../services/custom-alert.service';
 
 @Component({
-  selector: 'app-laundry-products',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './laundry-products.component.html',
-  styleUrls: ['../house-keeping-shared.css']
+    selector: 'app-laundry-products',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './laundry-products.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class LaundryProductsComponent implements OnInit {
   products: any[] = []; 

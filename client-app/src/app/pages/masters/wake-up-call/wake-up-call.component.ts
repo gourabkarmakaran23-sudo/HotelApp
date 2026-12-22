@@ -4,11 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-wake-up-call',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './wake-up-call.component.html',
-  styleUrls: ['./wake-up-call.component.css']
+    selector: 'app-wake-up-call',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './wake-up-call.component.html',
+    styleUrls: ['./wake-up-call.component.css']
 })
 export class WakeUpCallComponent implements OnInit {
   calls: any[] = [];

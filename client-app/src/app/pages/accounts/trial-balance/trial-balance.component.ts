@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-trial-balance',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './trial-balance.component.html'
+    selector: 'app-trial-balance',
+    imports: [CommonModule],
+    templateUrl: './trial-balance.component.html'
 })
 export class TrialBalanceComponent {
   trialBalanceData = [

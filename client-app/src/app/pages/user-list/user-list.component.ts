@@ -5,10 +5,9 @@ import { AuthService } from '../../services/auth.service';
 import { UserListItem } from '../../services/user-repository.service';
 
 @Component({
-  selector: 'app-user-list',
-  standalone: true,
-  imports: [CommonModule, RouterLink],
-  template: `
+    selector: 'app-user-list',
+    imports: [CommonModule, RouterLink],
+    template: `
     <section class="user-list-page">
       <header class="page-header">
         <div>
@@ -51,7 +50,7 @@ import { UserListItem } from '../../services/user-repository.service';
       <p class="state" *ngIf="!loading && !error && users.length === 0">No user accounts found.</p>
     </section>
   `,
-  styles: [`
+    styles: [`
     .user-list-page { min-width: 0; background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; padding: 20px; color: #182335; }
     .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid #e1e5eb; }
     h1 { margin: 0; font-size: 22px; }

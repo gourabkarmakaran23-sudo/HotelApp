@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-bank-book',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './bank-book.component.html'
+    selector: 'app-bank-book',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './bank-book.component.html'
 })
 export class BankBookComponent {
   glHead = '';

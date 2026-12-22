@@ -10,11 +10,10 @@ import { ClientSideRowModelModule } from 'ag-grid-community';
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
 @Component({
-  selector: 'app-report-engine',
-  standalone: true,
-  imports: [CommonModule, FormsModule, AgGridAngular],
-  templateUrl: './report-engine.component.html',
-  styleUrls: ['./report-engine.component.scss']
+    selector: 'app-report-engine',
+    imports: [CommonModule, FormsModule, AgGridAngular],
+    templateUrl: './report-engine.component.html',
+    styleUrls: ['./report-engine.component.scss']
 })
 export class ReportEngineComponent implements OnInit {
   reportTypeKey: string = 'booking';

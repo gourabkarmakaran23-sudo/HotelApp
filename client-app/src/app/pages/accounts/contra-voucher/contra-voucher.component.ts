@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-contra-voucher',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './contra-voucher.component.html'
+    selector: 'app-contra-voucher',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './contra-voucher.component.html'
 })
 export class ContraVoucherComponent {
   voucherNo = 'CONTRA-2026-001';

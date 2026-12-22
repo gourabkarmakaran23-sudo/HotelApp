@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-voucher-report',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './voucher-report.component.html'
+    selector: 'app-voucher-report',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './voucher-report.component.html'
 })
 export class VoucherReportComponent {
   searchDate = '2026-07-08 00:00:00';

@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { AccountService } from '../../../services/account.service';
 
 @Component({
-  selector: 'app-opening-balance',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './opening-balance.component.html',
-  styleUrls: ['./opening-balance.component.scss']
+    selector: 'app-opening-balance',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './opening-balance.component.html',
+    styleUrls: ['./opening-balance.component.scss']
 })
 export class OpeningBalanceComponent implements OnInit {
   balances: any[] = [];

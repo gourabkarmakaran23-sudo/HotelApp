@@ -5,11 +5,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 import { RefundService, RefundStatus } from '../../../services/refund.service';
 
 @Component({
-  selector: 'app-refunded-archive',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './refunded-archive.component.html',
-  styleUrls: ['../refund-shared.scss']
+    selector: 'app-refunded-archive',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './refunded-archive.component.html',
+    styleUrls: ['../refund-shared.scss']
 })
 export class RefundedArchiveComponent implements OnInit {
   refundedForm!: FormGroup;

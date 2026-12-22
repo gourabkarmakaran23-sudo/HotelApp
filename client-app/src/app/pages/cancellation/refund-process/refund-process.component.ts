@@ -5,11 +5,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 import { RefundService, RefundStatus } from '../../../services/refund.service';
 
 @Component({
-  selector: 'app-refund-process',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './refund-process.component.html',
-  styleUrls: ['../refund-shared.scss']
+    selector: 'app-refund-process',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './refund-process.component.html',
+    styleUrls: ['../refund-shared.scss']
 })
 export class RefundProcessComponent implements OnInit {
   processForm!: FormGroup;

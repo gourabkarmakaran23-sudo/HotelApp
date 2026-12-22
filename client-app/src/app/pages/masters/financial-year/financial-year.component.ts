@@ -4,11 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-financial-year',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './financial-year.component.html',
-  styleUrls: ['./financial-year.component.scss'] // Share the master clean design CSS file directly!
+    selector: 'app-financial-year',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './financial-year.component.html',
+    styleUrls: ['./financial-year.component.scss'] // Share the master clean design CSS file directly!
 })
 export class FinancialYearComponent implements OnInit {
   financialYears: any[] = [];

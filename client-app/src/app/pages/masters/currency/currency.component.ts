@@ -4,11 +4,10 @@ import { CommonModule } from "@angular/common";
 import { MasterService } from "../../../services/master.service";
 
 @Component({
-  selector: 'app-currency',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './currency.component.html',
-  styleUrls: ['./currency.component.scss']
+    selector: 'app-currency',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './currency.component.html',
+    styleUrls: ['./currency.component.scss']
 })
 export class CurrencyComponent implements OnInit {
 

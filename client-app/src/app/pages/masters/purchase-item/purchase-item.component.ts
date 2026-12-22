@@ -4,11 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-purchase-item',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './purchase-item.component.html',
-  styleUrls: ['./purchase-item.component.scss'] // Inherit shared blueprint styles directly
+    selector: 'app-purchase-item',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './purchase-item.component.html',
+    styleUrls: ['./purchase-item.component.scss'] // Inherit shared blueprint styles directly
 })
 export class PurchaseItemComponent implements OnInit {
   items: any[] = [];

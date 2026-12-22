@@ -6,11 +6,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 type RefundTab = 'due' | 'process' | 'refunded';
 
 @Component({
-  selector: 'app-refund-management',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
-  templateUrl: './refund-management.component.html',
-  styleUrls: ['./refund-management.component.scss']
+    selector: 'app-refund-management',
+    imports: [CommonModule, ReactiveFormsModule, FormsModule],
+    templateUrl: './refund-management.component.html',
+    styleUrls: ['./refund-management.component.scss']
 })
 export class RefundManagementComponent implements OnInit {
   currentTab: RefundTab = 'due';

@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-opening-balance',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './opening-balance.component.html'
+    selector: 'app-opening-balance',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './opening-balance.component.html'
 })
 export class OpeningBalanceComponent {
   openingBalance = {

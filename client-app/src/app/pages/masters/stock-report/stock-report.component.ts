@@ -4,11 +4,10 @@ import { Router } from '@angular/router';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-stock-report',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './stock-report.component.html',
-  styleUrls: ['./stock-report.component.css']
+    selector: 'app-stock-report',
+    imports: [CommonModule],
+    templateUrl: './stock-report.component.html',
+    styleUrls: ['./stock-report.component.css']
 })
 export class StockReportComponent implements OnInit {
   reportData: any[] = [];

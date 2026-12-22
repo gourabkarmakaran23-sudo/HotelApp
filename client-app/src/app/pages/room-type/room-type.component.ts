@@ -6,11 +6,10 @@ import { RoomTypeDto, CreateRoomTypeDto } from '../../models/room-type.model';
 import { CustomAlertService } from '../../services/custom-alert.service';
 import { Router } from '@angular/router';
 @Component({
-  selector: 'app-room-type',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule], // Notice HttpClientModule is no longer needed here if provided globally
-  templateUrl: './room-type.component.html',
-  styleUrls: ['./room-type.component.scss']
+    selector: 'app-room-type',
+    imports: [CommonModule, ReactiveFormsModule], // Notice HttpClientModule is no longer needed here if provided globally
+    templateUrl: './room-type.component.html',
+    styleUrls: ['./room-type.component.scss']
 })
 export class RoomTypeComponent implements OnInit {
   roomTypes: RoomTypeDto[] = [];

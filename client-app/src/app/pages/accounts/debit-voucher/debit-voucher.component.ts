@@ -3,11 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-debit-voucher',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './debit-voucher.component.html',
-  styleUrls: ['../accounts.scss']
+    selector: 'app-debit-voucher',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './debit-voucher.component.html',
+    styleUrls: ['../accounts.scss']
 })
 export class DebitVoucherComponent {
   voucherNo = 'DV-2026-001';

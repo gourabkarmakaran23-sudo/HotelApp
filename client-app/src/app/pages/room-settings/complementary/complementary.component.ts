@@ -5,11 +5,10 @@ import { Observable } from 'rxjs';
 import { MasterService } from '../../../services/master.service';
 
 @Component({
-  selector: 'app-complementary',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './complementary.component.html',
-  styleUrls: ['./complementary.component.css'] // Changed from shared placeholder
+    selector: 'app-complementary',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './complementary.component.html',
+    styleUrls: ['./complementary.component.css'] // Changed from shared placeholder
 })
 export class ComplementaryComponent implements OnInit {
   collectionList: any[] = [];

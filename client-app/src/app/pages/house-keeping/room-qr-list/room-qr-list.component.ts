@@ -4,11 +4,10 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { HouseKeepingService } from '../../../services/house-keeping.service';
 
 @Component({
-  selector: 'app-room-qr-list',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './room-qr-list.component.html',
-    styleUrls:['../house-keeping-shared.css']
+    selector: 'app-room-qr-list',
+    imports: [CommonModule],
+    templateUrl: './room-qr-list.component.html',
+    styleUrls: ['../house-keeping-shared.css']
 })
 export class RoomQrListComponent implements OnInit {
   // আপনার রুম টেবিল থেকে আসা রুম নম্বরগুলোর মক লিস্ট (যা ডাটাবেজে আছে)

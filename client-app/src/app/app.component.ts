@@ -9,11 +9,10 @@ import { CustomAlertComponent } from './pages/shared/custom-alert/custom-alert.c
 import { SidebarComponent } from './pages/shared/sidebar/sidebar.component';
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [CommonModule, RouterOutlet, HeaderComponent, FooterComponent, CustomAlertComponent, SidebarComponent],
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss']
+    selector: 'app-root',
+    imports: [CommonModule, RouterOutlet, HeaderComponent, FooterComponent, CustomAlertComponent, SidebarComponent],
+    templateUrl: './app.component.html',
+    styleUrls: ['./app.component.scss']
 })
 export class AppComponent implements OnDestroy {
   sidebarOpen = true;

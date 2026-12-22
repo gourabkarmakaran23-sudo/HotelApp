@@ -4,11 +4,10 @@ import { CommonModule } from "@angular/common";
 import { MasterService } from "../../../services/master.service";
 
 @Component({
-  selector: 'app-payment-method',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './payment-method.component.html',
-  styleUrls: ['./payment-method.component.scss']
+    selector: 'app-payment-method',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './payment-method.component.html',
+    styleUrls: ['./payment-method.component.scss']
 })
 export class PaymentMethodComponent implements OnInit {
 

@@ -2,10 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../services/auth.service';
 @Component({
-  selector: 'app-hotel-switcher',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-hotel-switcher',
+    imports: [CommonModule],
+    template: `
     <div class="hotel-switcher" *ngIf="isSuperAdmin">
       <label for="activeHotel" style="margin-right: 8px; font-weight: bold;">Property:</label>
       <select [value]="activeHotelId ?? 0" (change)="onHotelChange($event)" style="padding: 4px 8px; border-radius: 4px;">

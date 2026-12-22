@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-financial-year-end',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './financial-year-end.component.html'
+    selector: 'app-financial-year-end',
+    imports: [CommonModule],
+    templateUrl: './financial-year-end.component.html'
 })
 export class FinancialYearEndComponent {
   triggerYearEndProcess() {

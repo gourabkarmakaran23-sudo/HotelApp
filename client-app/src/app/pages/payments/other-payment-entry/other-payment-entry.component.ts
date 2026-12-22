@@ -6,11 +6,10 @@ import { CustomAlertService } from '../../../services/custom-alert.service';
 import { OtherPaymentService } from '../../../services/other-payment.service';
 
 @Component({
-  selector: 'app-other-payment-entry',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './other-payment-entry.component.html',
-  styleUrls: ['./other-payment-entry.component.scss']
+    selector: 'app-other-payment-entry',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './other-payment-entry.component.html',
+    styleUrls: ['./other-payment-entry.component.scss']
 })
 export class OtherPaymentEntryComponent implements OnInit {
   invoiceForm!: FormGroup;

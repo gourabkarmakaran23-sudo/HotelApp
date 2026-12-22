@@ -5,10 +5,9 @@ import { CompanyLookupDto, CompanyService } from '../../services/company.service
 import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.service';
 
 @Component({
-  selector: 'app-hotel-list',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  template: `
+    selector: 'app-hotel-list',
+    imports: [CommonModule, ReactiveFormsModule],
+    template: `
     <div class="hotels-container">
       <header class="page-header">
         <h1>Properties Management</h1>
@@ -105,7 +104,7 @@ import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.ser
       </section>
     </div>
   `,
-  styles: [`
+    styles: [`
     .hotels-container { padding: 1.5rem; }
     .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
     .btn-primary, .btn-submit { background-color: #2563eb; color: #fff; padding: 0.5rem 1rem; border-radius: 0.375rem; border: none; cursor: pointer; font-weight: 500; }

@@ -24,11 +24,10 @@ interface PaymentListItem {
 }
 
 @Component({
-  selector: 'app-payment-list',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './payment-list.component.html',
-  styleUrls: ['./payment-list.component.scss']
+    selector: 'app-payment-list',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './payment-list.component.html',
+    styleUrls: ['./payment-list.component.scss']
 })
 export class PaymentListComponent implements OnInit {
   bookingId: number | null = null;

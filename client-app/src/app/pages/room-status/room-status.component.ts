@@ -22,11 +22,10 @@ interface CheckInListItem {
 }
 
 @Component({
-  selector: 'app-room-status',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './room-status.component.html',
-  styleUrls: ['./room-status.component.scss']
+    selector: 'app-room-status',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './room-status.component.html',
+    styleUrls: ['./room-status.component.scss']
 })
 export class RoomStatusComponent implements OnInit {
   filterDate = this.defaultToday();

@@ -4,15 +4,14 @@ import { FormsModule } from '@angular/forms'; // 👈 ১. এটি ইমপ�
 import { AgGridModule } from 'ag-grid-angular'; // 👈 ৩ নম্বর সমস্যার সমাধানও একসাথে
 import { ColDef } from 'ag-grid-community';
 @Component({
-  selector: 'app-chart-of-accounts',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    FormsModule,   // 👈 ২. এখানে যুক্ত করুন
-    AgGridModule   // 👈 এখানে ag-grid মডিউলটি যুক্ত করুন
-  ],
-  templateUrl: './chart-of-accounts.component.html',
-  styleUrls: ['../accounts.scss']
+    selector: 'app-chart-of-accounts',
+    imports: [
+        CommonModule,
+        FormsModule, // 👈 ২. এখানে যুক্ত করুন
+        AgGridModule // 👈 এখানে ag-grid মডিউলটি যুক্ত করুন
+    ],
+    templateUrl: './chart-of-accounts.component.html',
+    styleUrls: ['../accounts.scss']
 })
 export class ChartOfAccountsComponent {
   isFormOpen = false
