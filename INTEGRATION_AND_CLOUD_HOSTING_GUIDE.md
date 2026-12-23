@@ -2,6 +2,10 @@
 
 **Pricing reference date:** December 20, 2026. Provider prices, taxes, exchange rates, and product availability can change; confirm them before purchasing.
 
+For the complete domain-to-Docker deployment walkthrough tailored to this repository, see [HOSTING_DEPLOYMENT_STEP_BY_STEP.md](./HOSTING_DEPLOYMENT_STEP_BY_STEP.md).
+
+For a no-custom-domain free-tier test deployment, see [FREE_HOSTING_TEST_GUIDE.md](./FREE_HOSTING_TEST_GUIDE.md) and its separate [Neon](./NEON_FREE_POSTGRES_SETUP.md), [Render](./RENDER_FREE_API_SETUP.md), and [Cloudflare Pages](./CLOUDFLARE_PAGES_FREE_SETUP.md) setup guides.
+
 ## 1. Recommended architecture
 
 The application currently uses an Angular frontend, an ASP.NET Core API, and PostgreSQL. Keep the provider-specific integrations behind application interfaces so booking and billing logic does not depend directly on Razorpay, Meta, or an OTA:

@@ -14,3 +14,9 @@ Email     user@smartluth.com
 Password  User@123
 
 324234323
+
+dotnet run --project src\HotelRestaurant.Api\HotelRestaurant.Api.csproj --launch-profile http
+
+Set-Location client-app
+npm.cmd start
+
