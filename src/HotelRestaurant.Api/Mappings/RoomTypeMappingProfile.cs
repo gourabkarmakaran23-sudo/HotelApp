@@ -1,21 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+using Mapster;
 using HotelRestaurant.Application.DTOs.RoomTypes;
 using HotelRestaurant.Core.Entities;
 
 namespace HotelRestaurant.Api.Mappings
 {
-    public class RoomTypeMappingProfile:Profile
+    public class RoomTypeMappingProfile : IRegister
     {
-        public RoomTypeMappingProfile()
+        public void Register(TypeAdapterConfig config)
         {
-           CreateMap<CreateRoomTypeDto, RoomTypes>();
-
-        // Fixes the Listing display mapping exception 
-        CreateMap<RoomTypes, RoomTypeDto>();
+            config.NewConfig<CreateRoomTypeDto, RoomTypes>();
+            config.NewConfig<RoomTypes, RoomTypeDto>();
         }
     }
 }

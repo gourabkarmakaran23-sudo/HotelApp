@@ -32,7 +32,7 @@ namespace HotelRestaurant.Core.Entities
         
         // Maps backward securely to the updated Reservation model configuration
         public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
-        // Navigation Property for AutoMapper to resolve room type names easily
+        // Navigation property for resolving the room type name.
         public RoomTypes? RoomTypes { get; set; }
 
        

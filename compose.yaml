@@ -1,0 +1,75 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: runtime
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: ${CONNECTIONSTRINGS__DEFAULTCONNECTION:?Set CONNECTIONSTRINGS__DEFAULTCONNECTION in .env}
+      JwtSettings__Key: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      JwtSettings__Issuer: ${JWT_ISSUER:-HotelRestaurantApi}
+      JwtSettings__Audience: ${JWT_AUDIENCE:-HotelRestaurantClient}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-}
+      AllowedHosts: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+    volumes:
+      - booking_documents:/app/UploadedDocuments
+    expose:
+      - "8080"
+
+  web:
+    build:
+      context: ./client-app
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    expose:
+      - "80"
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: migrate
+    profiles:
+      - ops
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: ${CONNECTIONSTRINGS__DEFAULTCONNECTION:?Set CONNECTIONSTRINGS__DEFAULTCONNECTION in .env}
+      JwtSettings__Key: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      JwtSettings__Issuer: ${JWT_ISSUER:-HotelRestaurantApi}
+      JwtSettings__Audience: ${JWT_AUDIENCE:-HotelRestaurantClient}
+      AllowedHosts: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+    command:
+      - database
+      - update
+      - --project
+      - src/HotelRestaurant.Infrastructure/HotelRestaurant.Infrastructure.csproj
+      - --startup-project
+      - src/HotelRestaurant.Api/HotelRestaurant.Api.csproj
+      - --configuration
+      - Release
+
+volumes:
+  booking_documents:
+  caddy_data:
+  caddy_config:

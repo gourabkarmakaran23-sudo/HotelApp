@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Hotel.Application.DTOs.Reservation;
 using HotelRestaurant.Application.Services.Interfaces;
 using HotelRestaurant.Core.Interfaces;

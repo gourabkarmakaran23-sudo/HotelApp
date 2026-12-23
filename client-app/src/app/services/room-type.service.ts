@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RoomTypeDto, CreateRoomTypeDto, ApiResponseDto } from '..//models/room-type.model';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 
 @Injectable({
   providedIn: 'root' // Makes this service globally available in your app

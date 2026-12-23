@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 
 export interface EmployeeRecord {
   id: number;

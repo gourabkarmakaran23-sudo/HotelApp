@@ -1,39 +1,26 @@
-using AutoMapper;
+using Mapster;
 using HotelRestaurant.Application.DTOs.Master;
 using HotelRestaurant.Core.Entities;
 
 namespace HotelRestaurant.Api.Mappings
 {
-    public class MasterMappingProfile : Profile
+    public class MasterMappingProfile : IRegister
     {
-        public MasterMappingProfile()
+        public void Register(TypeAdapterConfig config)
         {
-            // Add this inside your MappingProfile constructor class setup:
-            CreateMap<WakeUpCall, WakeUpCallDto>().ReverseMap();
-            // Currency
-            CreateMap<Currency, CurrencyDto>().ReverseMap();
-
-            // Payment Method
-            CreateMap<PaymentMethod, PaymentMethodDto>().ReverseMap();
-
-            // Commission Agent
-            CreateMap<CommissionAgent, CommissionAgentDto>().ReverseMap();
-
-            // Agent Commission
-            CreateMap<AgentCommission, AgentCommissionDto>().ReverseMap();
-
-            // Financial Year
-            CreateMap<FinancialYear, FinancialYearDto>().ReverseMap();
-
-            // Add these explicit lines to fix your missing type map configuration errors:
-            CreateMap<PurchaseItemDto, PurchaseItem>().ReverseMap();
-            CreateMap<PurchaseReturnDto, PurchaseReturn>().ReverseMap();
-
-            CreateMap<PaymentMethods, PaymentMethodDto>()
-    .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
-    .ForMember(dest => dest.MethodName, opt => opt.MapFrom(src => src.MethodName))
-    .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => src.IsActive))
-    .ReverseMap();
+            config.NewConfig<WakeUpCall, WakeUpCallDto>().TwoWays();
+            config.NewConfig<Currency, CurrencyDto>().TwoWays();
+            config.NewConfig<PaymentMethod, PaymentMethodDto>().TwoWays();
+            config.NewConfig<CommissionAgent, CommissionAgentDto>().TwoWays();
+            config.NewConfig<AgentCommission, AgentCommissionDto>().TwoWays();
+            config.NewConfig<FinancialYear, FinancialYearDto>().TwoWays();
+            config.NewConfig<PurchaseItemDto, PurchaseItem>().TwoWays();
+            config.NewConfig<PurchaseReturnDto, PurchaseReturn>().TwoWays();
+            config.NewConfig<PaymentMethods, PaymentMethodDto>()
+                .Map(dest => dest.Id, src => src.Id)
+                .Map(dest => dest.MethodName, src => src.MethodName)
+                .Map(dest => dest.IsActive, src => src.IsActive)
+                .TwoWays();
         }
     }
 }

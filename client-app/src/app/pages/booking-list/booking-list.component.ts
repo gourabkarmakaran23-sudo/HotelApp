@@ -14,6 +14,7 @@ import {
   ClientSideRowModelModule,
 } from 'ag-grid-community';
 import { RoomTypeService } from '../../services/room-type.service';
+import { apiBaseUrl } from '../../core/api-config';
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
 export interface Booking {
@@ -48,7 +49,7 @@ export interface ToggleableColumn {
 })
 export class BookingListComponent implements OnInit {
   private gridApi!: GridApi;
-  private apiUrl = 'http://localhost:5287/api/bookings'; // Base Web API URL
+  private apiUrl = `${apiBaseUrl}/bookings`;
 
   roomTypes: any[] = [];
   allData: Booking[] = [];
@@ -148,7 +149,7 @@ export class BookingListComponent implements OnInit {
 
   loadRoomTypes(): void {
 
-  this.http.get<any>('http://localhost:5287/api/RoomType')
+  this.http.get<any>(`${apiBaseUrl}/RoomType`)
     .subscribe({
 
       next: (response) => {

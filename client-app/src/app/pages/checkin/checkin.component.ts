@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CustomAlertService } from '../../services/custom-alert.service';
+import { apiBaseUrl } from '../../core/api-config';
 
 interface GuestRow {
   id: number;
@@ -36,7 +37,7 @@ interface GuestRow {
 })
 export class CheckinComponent implements OnInit {
 
-  apiUrl = 'http://localhost:5287/api/bookings/checkin-list';
+  apiUrl = `${apiBaseUrl}/bookings/checkin-list`;
 
   pageSizeOptions = [10, 25, 50];
 
