@@ -10,6 +10,8 @@ import { RoomService } from '../../services/room.service';
 import { MasterService } from '../../services/master.service';
 import { BookingRoom } from '../../models/booking.models';
 import { BookingForm } from '../../models/booking.models';
+import { AuthService } from '../../services/auth.service';
+import { HotelService } from '../../services/hotel.service';
 
 // interface BookingForm {
 //   bookingType: string;
@@ -71,6 +73,8 @@ export class BookingEngineComponent implements OnInit {
   isLookingUpGuest = false;
   private guestLookupRequestId = 0;
   private lastGuestLookupMobile = '';
+  private childExtraBedAgeThreshold = 6;
+  private childExtraBedCharge = 300;
 
   isEditMode = false;
   bookingId = 0;
@@ -201,6 +205,8 @@ export class BookingEngineComponent implements OnInit {
     private roomTypeService: RoomTypeService,
     private roomService: RoomService,
     private readonly masterService: MasterService,
+    private readonly authService: AuthService,
+    private readonly hotelService: HotelService,
     private readonly alertService: CustomAlertService
   ) {
 
@@ -211,6 +217,7 @@ export class BookingEngineComponent implements OnInit {
     this.loadRoomTypes();
     this.loadPaymentMethods();
     this.loadBookingEngineOptions();
+    this.loadHotelBookingSettings();
    
     // const id = this.route.snapshot.paramMap.get('id');
 
@@ -441,23 +448,49 @@ export class BookingEngineComponent implements OnInit {
       return;
     }
 
-    this.roomService
-      .getRoomsByRoomType(room.roomTypeId)
-      .subscribe({
+    room.roomNo = '';
+    this.refreshRoomOptions(index);
+  }
 
-        next: (rooms: any[]) => {
+  onDatesChanged(): void {
+    this.recalculateAllRooms();
+    this.form.rooms.forEach((_room, index) => this.refreshRoomOptions(index));
+  }
 
-          room.roomNoOptions = rooms;
+  private refreshRoomOptions(index: number): void {
+    const room = this.form.rooms[index];
+    if (!room?.roomTypeId) return;
 
-          room.roomNo = '';
-        },
+    const keepSelectedRoom = (rooms: any[]) => {
+      room.roomNoOptions = rooms.filter(
+        option => Number(option.roomTypesId ?? option.roomTypeId) === Number(room.roomTypeId)
+      );
+      if (!room.roomNoOptions.some(option => option.roomNumber === room.roomNo)) {
+        room.roomNo = '';
+      }
+    };
 
-        error: () => {
-
+    if (this.form.checkIn && this.form.checkOut &&
+        new Date(this.form.checkOut) > new Date(this.form.checkIn)) {
+      this.roomService.getAvailableRooms(this.form.checkIn, this.form.checkOut).subscribe({
+        next: keepSelectedRoom,
+        error: error => {
+          console.error('Failed to load rooms available for the selected dates:', error);
           room.roomNoOptions = [];
-
+          room.roomNo = '';
         }
       });
+      return;
+    }
+
+    this.roomService.getRoomsByRoomType(room.roomTypeId).subscribe({
+      next: keepSelectedRoom,
+      error: error => {
+        console.error('Failed to load rooms for the selected room type:', error);
+        room.roomNoOptions = [];
+        room.roomNo = '';
+      }
+    });
   }
 
   loadRoomNumbers(roomTypeId: number): void {
@@ -787,11 +820,11 @@ export class BookingEngineComponent implements OnInit {
 
     const extraChild =
       (
-        room.extraChildAge >= 7
+        room.extraChildAge > this.childExtraBedAgeThreshold
         &&
         room.mealPlan.includes('Breakfast')
       )
-        ? 300
+        ? this.childExtraBedCharge
         : 0;
 
     room.extraCharge = extraChild;
@@ -800,6 +833,20 @@ export class BookingEngineComponent implements OnInit {
       roomCharge + extraChild;
 
     this.calculateGrandTotal();
+  }
+
+  private loadHotelBookingSettings(): void {
+    const hotelId = this.authService.getActiveHotelId();
+    if (!hotelId) return;
+
+    this.hotelService.getById(hotelId).subscribe({
+      next: hotel => {
+        this.childExtraBedAgeThreshold = hotel.childExtraBedAgeThreshold;
+        this.childExtraBedCharge = hotel.childExtraBedCharge;
+        this.form.rooms.forEach((_room, index) => this.updateCharges(index));
+      },
+      error: error => console.error('Failed to load hotel booking settings:', error)
+    });
   }
 
   calculateGrandTotal(): void {

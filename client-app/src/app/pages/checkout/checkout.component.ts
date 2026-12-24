@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { apiBaseUrl } from '../../app.config';
+import { apiBaseUrl } from '../../core/api-config';
 import { CustomAlertService } from '../../services/custom-alert.service';
 import { MasterService } from '../../services/master.service';
 import { BookingService } from '../../services/booking.service';

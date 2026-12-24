@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CompanyLookupDto, CompanyService } from '../../services/company.service';
-import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.service';
+import { HotelService, HotelDto, UpdateHotelDto } from '../../services/hotel.service';
 
 @Component({
     selector: 'app-hotel-list',
@@ -17,12 +17,13 @@ import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.ser
       </header>
 
       <section *ngIf="showForm" class="form-card">
-        <h2>Add New Hotel Property</h2>
+        <h2>{{ editingHotelId ? 'Edit Hotel Settings' : 'Add New Hotel Property' }}</h2>
+        <p *ngIf="errorMessage" class="error-message">{{ errorMessage }}</p>
         <form [formGroup]="form" (ngSubmit)="saveHotel()">
           <div class="form-row">
             <div class="form-group">
               <label>Company</label>
-              <select formControlName="companyId">
+              <select formControlName="companyId" [disabled]="editingHotelId !== null">
                 <option [value]="null">Select company</option>
                 <option *ngFor="let company of companies" [value]="company.id">{{ company.name }}</option>
               </select>
@@ -71,8 +72,35 @@ import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.ser
             </div>
           </div>
 
+          <div class="form-group">
+            <label>Hotel Logo URL</label>
+            <input formControlName="logoUrl" placeholder="https://example.com/logo.png" />
+          </div>
+
+          <h3>Hotel Settings</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Child extra-bed age cutoff</label>
+              <input type="number" min="0" formControlName="childExtraBedAgeThreshold" />
+            </div>
+            <div class="form-group">
+              <label>Child extra-bed charge</label>
+              <input type="number" min="0" step="0.01" formControlName="childExtraBedCharge" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Checkout grace period (minutes)</label>
+              <input type="number" min="0" formControlName="checkoutGracePeriodMinutes" />
+            </div>
+            <div class="form-group">
+              <label>Late checkout charge per hour</label>
+              <input type="number" min="0" step="0.01" formControlName="checkoutHourlyCharge" />
+            </div>
+          </div>
+
           <button type="submit" class="btn-submit" [disabled]="loading || form.invalid">
-            {{ loading ? 'Saving...' : 'Create Hotel' }}
+            {{ loading ? 'Saving...' : editingHotelId ? 'Save Hotel' : 'Create Hotel' }}
           </button>
         </form>
       </section>
@@ -86,6 +114,7 @@ import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.ser
               <th>Location</th>
               <th>Contact</th>
               <th>Rating</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -95,9 +124,10 @@ import { HotelService, HotelDto, CreateHotelDto } from '../../services/hotel.ser
               <td>{{ h.city }}, {{ h.country }}</td>
               <td>{{ h.phone }} | {{ h.email }}</td>
               <td>⭐ {{ h.rating }}</td>
+              <td><button type="button" class="btn-primary" (click)="editHotel(h)">Edit</button></td>
             </tr>
             <tr *ngIf="hotels.length === 0">
-              <td colspan="5" class="empty-state">No hotels registered yet.</td>
+              <td colspan="6" class="empty-state">No hotels registered yet.</td>
             </tr>
           </tbody>
         </table>
@@ -124,6 +154,8 @@ export class HotelListComponent implements OnInit {
   companies: CompanyLookupDto[] = [];
   showForm = false;
   loading = false;
+  editingHotelId: number | null = null;
+  errorMessage = '';
 
   form = this.fb.group({
     companyId: [null as number | null, Validators.required],
@@ -133,7 +165,12 @@ export class HotelListComponent implements OnInit {
     country: ['', Validators.required],
     phone: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    rating: [5.0, [Validators.required, Validators.min(1), Validators.max(5)]]
+    rating: [5.0, [Validators.required, Validators.min(1), Validators.max(5)]],
+    logoUrl: [''],
+    childExtraBedAgeThreshold: [6, [Validators.required, Validators.min(0)]],
+    childExtraBedCharge: [300, [Validators.required, Validators.min(0)]],
+    checkoutGracePeriodMinutes: [60, [Validators.required, Validators.min(0)]],
+    checkoutHourlyCharge: [0, [Validators.required, Validators.min(0)]]
   });
 
   constructor(
@@ -156,33 +193,88 @@ export class HotelListComponent implements OnInit {
 
   toggleForm(): void {
     this.showForm = !this.showForm;
+    this.errorMessage = '';
+    if (!this.showForm) this.resetForm();
+  }
+
+  editHotel(hotel: HotelDto): void {
+    this.editingHotelId = hotel.id;
+    this.errorMessage = '';
+    this.form.patchValue({
+      companyId: hotel.companyId,
+      name: hotel.name,
+      address: hotel.address,
+      city: hotel.city,
+      country: hotel.country,
+      phone: hotel.phone,
+      email: hotel.email,
+      rating: hotel.rating || 5,
+      logoUrl: hotel.logoUrl ?? '',
+      childExtraBedAgeThreshold: hotel.childExtraBedAgeThreshold,
+      childExtraBedCharge: hotel.childExtraBedCharge,
+      checkoutGracePeriodMinutes: hotel.checkoutGracePeriodMinutes,
+      checkoutHourlyCharge: hotel.checkoutHourlyCharge
+    });
+    this.showForm = true;
   }
 
   saveHotel(): void {
     if (this.form.invalid) return;
 
     this.loading = true;
-    const dto: CreateHotelDto = {
-      companyId: Number(this.form.value.companyId ?? 0),
-      name: this.form.value.name ?? '',
-      address: this.form.value.address ?? '',
-      city: this.form.value.city ?? '',
-      country: this.form.value.country ?? '',
-      phone: this.form.value.phone ?? '',
-      email: this.form.value.email ?? '',
-      rating: Number(this.form.value.rating ?? 5)
+    const values = this.form.getRawValue();
+    const settings: UpdateHotelDto = {
+      name: values.name ?? '',
+      address: values.address ?? '',
+      city: values.city ?? '',
+      country: values.country ?? '',
+      phone: values.phone ?? '',
+      email: values.email ?? '',
+      rating: Number(values.rating ?? 5),
+      logoUrl: values.logoUrl ?? null,
+      childExtraBedAgeThreshold: Number(values.childExtraBedAgeThreshold ?? 6),
+      childExtraBedCharge: Number(values.childExtraBedCharge ?? 300),
+      checkoutGracePeriodMinutes: Number(values.checkoutGracePeriodMinutes ?? 60),
+      checkoutHourlyCharge: Number(values.checkoutHourlyCharge ?? 0)
     };
 
-    this.hotelService.create(dto).subscribe({
+    const request = this.editingHotelId
+      ? this.hotelService.update(this.editingHotelId, settings)
+      : this.hotelService.create({
+          ...settings,
+          companyId: Number(values.companyId ?? 0)
+        });
+
+    request.subscribe({
       next: () => {
         this.loading = false;
         this.showForm = false;
-        this.form.reset({ rating: 5.0 });
+        this.resetForm();
         this.loadHotels();
       },
-      error: () => {
+      error: error => {
         this.loading = false;
+        this.errorMessage = error.error?.message ?? 'Could not save hotel settings.';
       }
+    });
+  }
+
+  private resetForm(): void {
+    this.editingHotelId = null;
+    this.form.reset({
+      companyId: null,
+      name: '',
+      address: '',
+      city: '',
+      country: '',
+      phone: '',
+      email: '',
+      rating: 5,
+      logoUrl: '',
+      childExtraBedAgeThreshold: 6,
+      childExtraBedCharge: 300,
+      checkoutGracePeriodMinutes: 60,
+      checkoutHourlyCharge: 0
     });
   }
 }

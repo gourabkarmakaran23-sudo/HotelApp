@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Hotel.Application.DTOs.Reservation;
 using HotelRestaurant.Application.Services.Interfaces;
 using HotelRestaurant.Core.Interfaces;
@@ -23,44 +23,12 @@ namespace HotelRestaurant.Application.Services.Implementations
         private readonly IMapper _mapper;
 
         private readonly ILogger<ReservationService> _logger;
-        private static readonly TimeSpan SameDayTurnoverWindow = TimeSpan.FromHours(2);
 
         public ReservationService(IUnitOfWork unitOfWork, IMapper mapper, ILogger<ReservationService> logger)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _logger = logger;
-        }
-
-        // private static bool IsRoomConflict(DateTime proposedCheckIn, DateTime proposedCheckOut, DateTime existingCheckIn, DateTime existingCheckOut)
-        // {
-        //     if (proposedCheckOut <= existingCheckIn || proposedCheckIn >= existingCheckOut)
-        //     {
-        //         return false;
-        //     }
-
-        //     var sameDayShortStay = proposedCheckIn.Date == proposedCheckOut.Date
-        //         && existingCheckIn.Date == existingCheckOut.Date
-        //         && proposedCheckIn.Date == existingCheckIn.Date
-        //         && (proposedCheckOut - proposedCheckIn) <= SameDayTurnoverWindow
-        //         && (existingCheckOut - existingCheckIn) <= SameDayTurnoverWindow;
-
-        //     return !sameDayShortStay;
-        // }
-        private static bool IsRoomConflict(DateTime proposedCheckIn, DateTime proposedCheckOut, DateTime existingCheckIn, DateTime existingCheckOut)
-        {
-            // Force all dates to be evaluated uniformly (ignoring offset shifts during comparison)
-            var pIn = proposedCheckIn.ToUniversalTime();
-            var pOut = proposedCheckOut.ToUniversalTime();
-            var eIn = existingCheckIn.ToUniversalTime();
-            var eOut = existingCheckOut.ToUniversalTime();
-
-            TimeSpan cleaningBuffer = TimeSpan.FromMinutes(30);
-
-            // Standard non-overlapping rule + cleaning buffer
-            bool overlaps = pIn < (eOut + cleaningBuffer) && eIn < (pOut + cleaningBuffer);
-
-            return overlaps;
         }
 
         #region Create Booking Core Logic (Refactored from Controller)
@@ -130,46 +98,45 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
 
     var hotelId = hotelIds[0];
 
-    // 3. Pre-check Room Availability across all incoming rooms
-    var sameDayTurnoverWindow = TimeSpan.FromHours(2);
+    if (selectedRooms.Any(room =>
+        room.Status == RoomStatus.Maintenance ||
+        room.Status == RoomStatus.OutOfService ||
+        room.Status == RoomStatus.Cleaning))
+    {
+        throw new InvalidOperationException("A room under maintenance, out of service, or cleaning cannot be booked.");
+    }
 
+    // 3. Pre-check Room Availability across all incoming rooms
     // Normalize incoming DTO times to strip arbitrary timezone/kind conversions
     var pIn = new DateTime(dto.CheckIn.Ticks, DateTimeKind.Unspecified);
     var pOut = new DateTime(dto.CheckOut.Ticks, DateTimeKind.Unspecified);
 
-    bool isProposedShortStay = pIn.Date == pOut.Date && (pOut - pIn) <= sameDayTurnoverWindow;
+    if (pOut <= pIn)
+        throw new InvalidOperationException("Check-out must be later than check-in.");
 
+    if (pIn.Date < DateTime.Today.AddDays(-1))
+        throw new InvalidOperationException("Bookings can only be backdated by one calendar day.");
+
+    var alreadyDeparted = pOut < DateTime.Now;
     for (var roomIndex = 0; roomIndex < dto.Rooms.Count; roomIndex++)
     {
         var room = selectedRooms[roomIndex];
 
         // Fetch active reservations for this room from the DB
         var activeReservations = await _unitOfWork.ReservationRooms.GetAllQueryable()
-            .Where(x => x.RoomId == room.Id && x.Status != BookingStatus.Cancelled)
+            .Where(x =>
+                x.RoomId == room.Id &&
+                x.Status != BookingStatus.Cancelled &&
+                x.Status != BookingStatus.NoShow &&
+                x.Status != BookingStatus.CheckedOut &&
+                x.Status != BookingStatus.Completed)
             .ToListAsync();
 
-        bool alreadyBooked = activeReservations.Any(x => 
+        bool alreadyBooked = activeReservations.Any(x =>
         {
-            // Normalize database dates 
             var eIn = new DateTime(x.CheckInDate.Ticks, DateTimeKind.Unspecified);
             var eOut = new DateTime(x.CheckOutDate.Ticks, DateTimeKind.Unspecified);
-
-            // 1. If standard overlap calculation isn't intersecting, it's safe!
-            bool standardOverlap = pIn < eOut && eIn < pOut;
-            if (!standardOverlap) return false;
-
-            // 2. Compute if the matched existing stay is a rapid same-day short stay
-            bool isExistingShortStay = eIn.Date == eOut.Date && (eOut - eIn) <= sameDayTurnoverWindow;
-            
-            // If they are consecutive same-day short stays, check if they cleanly clear each other out
-            if (isProposedShortStay && isExistingShortStay && pIn.Date == eIn.Date)
-            {
-                bool safeRotation = pOut <= eIn || pIn >= eOut;
-                if (safeRotation) return false; // Allowed change window, not a real collision
-            }
-
-            // Otherwise, standard intersection means it is blocked!
-            return true;
+            return pIn < eOut && eIn < pOut;
         });
 
         if (alreadyBooked)
@@ -218,7 +185,7 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                 GuestId = guest.Id,
                 BookingDate = DateTime.UtcNow,
                 TotalAmount = dto.TotalAmount,
-                Status = BookingStatus.Confirmed,
+                Status = alreadyDeparted ? BookingStatus.Completed : BookingStatus.Confirmed,
                 BookingType = dto.BookingType,
                 BookingReference = dto.BookingReference,
                 SoldBy = dto.SoldBy,
@@ -240,6 +207,7 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
 
                 var reservationRoom = new ReservationRoom
                 {
+                    HotelId = hotelId,
                     BookingId = booking.Id,
                     RoomId = room.Id,
                     CheckInDate = pIn,   
@@ -247,13 +215,14 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                     Adults = roomDto.Adults,
                     Children = roomDto.Children,
                     RoomAmount = roomDto.TotalAmount,
-                    Status = BookingStatus.Pending,
+                    Status = alreadyDeparted ? BookingStatus.CheckedOut : BookingStatus.Pending,
                     Notes = $"Plan: {roomDto.MealPlan}",
                     Pax = (roomDto.Adults + roomDto.Children).ToString()
                 };
 
                 await _unitOfWork.ReservationRooms.AddAsync(reservationRoom);
-                room.Status = RoomStatus.Reserved;
+                if (!alreadyDeparted)
+                    room.Status = RoomStatus.Reserved;
 
                 var initialOccupantRow = new BookingGuest
                 {
@@ -280,6 +249,7 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
             // 7. Create Invoice Logs
             var invoice = new Invoice
             {
+                HotelId = hotelId,
                 BookingId = booking.Id,
                 InvoiceDate = DateTime.UtcNow,
                 Subtotal = dto.TotalAmount,
@@ -323,8 +293,9 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                 InvoiceId = invoice.Id
             };
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to create booking for hotel {HotelId}.", hotelId);
             await transaction.RollbackAsync();
             throw;
         }
@@ -611,6 +582,23 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
             if (booking == null)
                 return false;
 
+            if (booking.Status != BookingStatus.Confirmed &&
+                booking.Status != BookingStatus.Pending)
+            {
+                return false;
+            }
+
+            if (booking.ReservationRooms.Count == 0 ||
+                booking.ReservationRooms.Any(room =>
+                    room.CheckInDate > DateTime.Now ||
+                    room.CheckOutDate <= DateTime.Now ||
+                    room.Room == null ||
+                    room.Room.Status == RoomStatus.Maintenance ||
+                    room.Room.Status == RoomStatus.OutOfService))
+            {
+                return false;
+            }
+
             booking.Status = BookingStatus.CheckedIn;
 
             foreach (var room in booking.ReservationRooms)
@@ -631,6 +619,92 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
             return true;
         }
         #endregion
+
+        public async Task<decimal?> ExtendCheckoutAsync(
+            int bookingId,
+            DateTime newCheckOut,
+            CancellationToken cancellationToken)
+        {
+            var booking = await _unitOfWork.Bookings.GetAllQueryable()
+                .Include(candidate => candidate.ReservationRooms)
+                    .ThenInclude(reservationRoom => reservationRoom.Room)
+                .Include(candidate => candidate.Invoices)
+                .FirstOrDefaultAsync(candidate => candidate.Id == bookingId, cancellationToken);
+
+            if (booking == null) return null;
+            if (booking.Status != BookingStatus.CheckedIn)
+                throw new InvalidOperationException("Only a checked-in booking can be extended.");
+
+            var requestedCheckOut = new DateTime(newCheckOut.Ticks, DateTimeKind.Unspecified);
+            if (requestedCheckOut <= DateTime.Now)
+                throw new ArgumentException("The extended checkout time must be in the future.");
+            if (booking.ReservationRooms.Count == 0 ||
+                booking.ReservationRooms.Any(room => requestedCheckOut <= room.CheckOutDate))
+                throw new ArgumentException("The new checkout time must be later than every room's current checkout time.");
+
+            var hotel = await _unitOfWork.Hotels.GetAllQueryable()
+                .FirstOrDefaultAsync(candidate => candidate.Id == booking.HotelId, cancellationToken);
+            if (hotel == null)
+                throw new InvalidOperationException("The booking's hotel settings could not be found.");
+
+            var activeStatuses = new[]
+            {
+                BookingStatus.Pending,
+                BookingStatus.Confirmed,
+                BookingStatus.CheckedIn
+            };
+            var reservationRooms = _unitOfWork.ReservationRooms.GetAllQueryable();
+            foreach (var room in booking.ReservationRooms)
+            {
+                var hasConflict = await reservationRooms.AnyAsync(other =>
+                    other.RoomId == room.RoomId &&
+                    other.BookingId != booking.Id &&
+                    activeStatuses.Contains(other.Status) &&
+                    other.CheckInDate < requestedCheckOut &&
+                    other.CheckOutDate > room.CheckOutDate,
+                    cancellationToken);
+
+                if (hasConflict)
+                    throw new InvalidOperationException($"Room {room.Room?.RoomNumber ?? room.RoomId.ToString()} has another booking before the requested checkout time.");
+            }
+
+            var invoice = booking.Invoices.OrderByDescending(candidate => candidate.Id).FirstOrDefault();
+            if (invoice == null)
+                throw new InvalidOperationException("A booking invoice is required before extending checkout.");
+
+            decimal extensionCharge = 0;
+            foreach (var room in booking.ReservationRooms)
+            {
+                var billableMinutes = (requestedCheckOut - room.CheckOutDate).TotalMinutes -
+                    hotel.CheckoutGracePeriodMinutes;
+                if (billableMinutes > 0 && hotel.CheckoutHourlyCharge > 0)
+                {
+                    var billableHours = (decimal)Math.Ceiling(billableMinutes / 60d);
+                    extensionCharge += billableHours * hotel.CheckoutHourlyCharge;
+                }
+
+                room.CheckOutDate = requestedCheckOut;
+            }
+
+            if (extensionCharge > 0)
+            {
+                var taxRate = invoice.Subtotal > 0 ? invoice.Tax / invoice.Subtotal : 0.05m;
+                var tax = extensionCharge * taxRate;
+                invoice.Subtotal += extensionCharge;
+                invoice.Tax += tax;
+                invoice.Total += extensionCharge + tax;
+                invoice.DueAmount += extensionCharge + tax;
+                booking.TotalAmount += extensionCharge;
+                invoice.PaymentStatus = invoice.DueAmount <= 0
+                    ? PaymentStatus.Paid
+                    : invoice.PaidAmount > 0
+                        ? PaymentStatus.PartiallyPaid
+                        : PaymentStatus.Unpaid;
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            return extensionCharge;
+        }
 
         #region CheckOutBookingAsync
         public async Task<bool> CheckOutBookingAsync(int bookingId, string paymentMode, decimal subtotal, decimal additionalCharges, decimal adjustmentAmount)
@@ -657,6 +731,9 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                     .Include(x => x.Room)
                     .LoadAsync();
             }
+
+                if (booking.Status != BookingStatus.CheckedIn)
+                    return false;
 
             var roomHotelIds = booking.ReservationRooms
                 .Where(room => room.Room != null)
@@ -691,9 +768,22 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                 var roomEntity = await _unitOfWork.Rooms
                     .GetByIdAsync(room.RoomId);
 
-                if (roomEntity != null)
+                if (roomEntity != null &&
+                    roomEntity.Status != RoomStatus.Maintenance &&
+                    roomEntity.Status != RoomStatus.OutOfService)
                 {
-                    roomEntity.Status = RoomStatus.Available;
+                    var hasAnotherActiveBooking = await _unitOfWork.ReservationRooms
+                        .GetAllQueryable()
+                        .AnyAsync(other =>
+                            other.RoomId == room.RoomId &&
+                            other.BookingId != booking.Id &&
+                            (other.Status == BookingStatus.Pending ||
+                             other.Status == BookingStatus.Confirmed) &&
+                            other.CheckOutDate > DateTime.Now);
+
+                    roomEntity.Status = hasAnotherActiveBooking
+                        ? RoomStatus.Reserved
+                        : RoomStatus.Available;
                 }
             }
 

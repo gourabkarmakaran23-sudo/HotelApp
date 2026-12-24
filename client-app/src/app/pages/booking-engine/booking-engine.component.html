@@ -29,13 +29,13 @@
 
         <div class="form-group">
           <label>Check In <span class="req">*</span></label>
-          <input type="datetime-local" [(ngModel)]="form.checkIn" name="checkIn" (change)="recalculateAllRooms()"
+          <input type="datetime-local" [(ngModel)]="form.checkIn" name="checkIn" (change)="onDatesChanged()"
             [class.input-error]="bookingForm.submitted && !form.checkIn" [disabled]="mode === 'view'"/>
         </div>
 
         <div class="form-group">
           <label>Check Out <span class="req">*</span></label>
-          <input type="datetime-local" [(ngModel)]="form.checkOut" name="checkOut" (change)="recalculateAllRooms()"
+          <input type="datetime-local" [(ngModel)]="form.checkOut" name="checkOut" (change)="onDatesChanged()"
             [class.input-error]="bookingForm.submitted && !form.checkOut" [disabled]="mode === 'view'" />
         </div>
 

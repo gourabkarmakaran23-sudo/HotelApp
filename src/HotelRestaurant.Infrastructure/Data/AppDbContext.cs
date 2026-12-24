@@ -194,6 +194,11 @@ namespace HotelRestaurant.Infrastructure.Data
                 entity.Property(h => h.Phone).HasMaxLength(30);
                 entity.Property(h => h.Email).HasMaxLength(150);
                 entity.Property(h => h.Rating).HasPrecision(3, 2);
+                entity.Property(h => h.LogoUrl).HasMaxLength(2048);
+                entity.Property(h => h.ChildExtraBedAgeThreshold).HasDefaultValue(6);
+                entity.Property(h => h.ChildExtraBedCharge).HasPrecision(12, 2).HasDefaultValue(300m);
+                entity.Property(h => h.CheckoutGracePeriodMinutes).HasDefaultValue(60);
+                entity.Property(h => h.CheckoutHourlyCharge).HasPrecision(12, 2).HasDefaultValue(0m);
                 entity.HasOne(h => h.Company)
                     .WithMany(c => c.Hotels)
                     .HasForeignKey(h => h.CompanyId)

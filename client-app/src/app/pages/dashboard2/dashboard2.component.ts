@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { apiBaseUrl } from '../../core/api-config';
 import Chart from 'chart.js/auto';
 
 interface HotelRoom {
@@ -94,7 +95,7 @@ export class Dashboard2Component implements OnInit, OnDestroy {
   }
 
   fetchRealDashboardData(): void {
-    this.http.get<any>('http://localhost:5287/api/rooms').subscribe({
+    this.http.get<any>(`${apiBaseUrl}/rooms`).subscribe({
       next: (res) => {
         // Unwraps direct array or paged API responses
         const data = Array.isArray(res) ? res : (res?.data || res?.items || res?.$values || []);

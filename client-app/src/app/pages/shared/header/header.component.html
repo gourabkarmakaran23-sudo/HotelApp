@@ -4,10 +4,11 @@
       <span class="material-icons">menu</span>
     </button>
     <div class="brand">
-      <span class="brand-icon material-icons">hotel</span>
+      <img *ngIf="hotelLogoUrl; else defaultHotelIcon" class="brand-logo" [src]="hotelLogoUrl" [alt]="hotelName" />
+      <ng-template #defaultHotelIcon><span class="brand-icon material-icons">hotel</span></ng-template>
       <div class="brand-text">
-        <span class="brand-name">StayLux</span>
-        <span class="brand-subtitle">Enterprise</span>
+        <span class="brand-name">{{ hotelName }}</span>
+        <span class="brand-subtitle">Hospitality Management</span>
       </div>
     </div>
   </div>

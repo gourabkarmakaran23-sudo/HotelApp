@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { BookingService } from '../../services/booking.service';
-import { apiBaseUrl } from '../../app.config';
+import { apiBaseUrl } from '../../core/api-config';
 
 interface PaymentSplitLine {
   paymentType: string;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using HotelRestaurant.Application.DTOs.Common;
 using HotelRestaurant.Application.DTOs.Rooms;
 using HotelRestaurant.Application.Services.Interfaces;
@@ -167,42 +167,74 @@ namespace HotelRestaurant.Application.Services.Implementations
             }
         }
 
-        private static bool IsRoomConflict(DateTime proposedCheckIn, DateTime proposedCheckOut, DateTime existingCheckIn, DateTime existingCheckOut)
-        {
-            if (proposedCheckOut <= existingCheckIn || proposedCheckIn >= existingCheckOut)
-            {
-                return false;
-            }
-
-            var sameDayShortStay = proposedCheckIn.Date == proposedCheckOut.Date
-                && existingCheckIn.Date == existingCheckOut.Date
-                && proposedCheckIn.Date == existingCheckIn.Date
-                && (proposedCheckOut - proposedCheckIn) <= TimeSpan.FromHours(2)
-                && (existingCheckOut - existingCheckIn) <= TimeSpan.FromHours(2);
-
-            return !sameDayShortStay;
-        }
-
-        public Task<IEnumerable<RoomDto>> GetAvailableRoomsAsync(DateTime checkIn, DateTime checkOut)
+        public async Task<IEnumerable<RoomDto>> GetAvailableRoomsAsync(DateTime checkIn, DateTime checkOut, CancellationToken cancellationToken)
         {
             try
             {
                 _logger.LogInformation("Fetching available rooms for check-in: {CheckIn} and check-out: {CheckOut}", checkIn, checkOut);
-                //Get  all roo,s with avaliable or cleaning status and not booked for the given date range
-                var availableRooms = _unitOfWork.Rooms.GetAllQueryable()
-               .Include(r => r.Reservations)
-               .Where(r => (r.Status == RoomStatus.Available || r.Status == RoomStatus.Cleaning) &&
-                           !r.Reservations.Any(res =>
-                               res.Status != ReservationStatus.Cancelled &&
-                               IsRoomConflict(checkIn, checkOut, res.CheckInDate, res.CheckOutDate)))
-               .ToList();
-                return Task.FromResult(availableRooms.Select(r => _mapper.Map<RoomDto>(r)));
+                if (checkOut <= checkIn)
+                {
+                    throw new ArgumentException("Check-out must be later than check-in.");
+                }
+
+                var activeReservationStatuses = new[]
+                {
+                    BookingStatus.Pending,
+                    BookingStatus.Confirmed,
+                    BookingStatus.CheckedIn
+                };
+                var reservationRooms = _unitOfWork.ReservationRooms.GetAllQueryable();
+                var availableRooms = await _unitOfWork.Rooms.GetAllQueryable()
+                    .Where(room =>
+                        room.Status != RoomStatus.Maintenance &&
+                        room.Status != RoomStatus.OutOfService &&
+                        room.Status != RoomStatus.Cleaning &&
+                        !reservationRooms.Any(reservationRoom =>
+                            reservationRoom.RoomId == room.Id &&
+                            activeReservationStatuses.Contains(reservationRoom.Status) &&
+                            reservationRoom.CheckInDate < checkOut &&
+                            reservationRoom.CheckOutDate > checkIn))
+                    .ToListAsync(cancellationToken);
+
+                return availableRooms.Select(room => _mapper.Map<RoomDto>(room));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error fetching available rooms for check-in: {CheckIn} and check-out: {CheckOut}", checkIn, checkOut);
                 throw;
             }
+        }
+
+        public async Task<bool?> ReleaseRoomAsync(int roomId, CancellationToken cancellationToken)
+        {
+            var room = await _unitOfWork.Rooms.GetAllQueryable()
+                .FirstOrDefaultAsync(candidate => candidate.Id == roomId, cancellationToken);
+            if (room == null) return null;
+
+            var reservationRooms = _unitOfWork.ReservationRooms.GetAllQueryable();
+            var hasCheckedInBooking = await reservationRooms.AnyAsync(reservationRoom =>
+                reservationRoom.RoomId == roomId &&
+                reservationRoom.Status == BookingStatus.CheckedIn,
+                cancellationToken);
+            if (hasCheckedInBooking) return false;
+
+            if (room.Status != RoomStatus.Maintenance &&
+                room.Status != RoomStatus.OutOfService &&
+                room.Status != RoomStatus.Cleaning)
+            {
+                var hasUpcomingBooking = await reservationRooms.AnyAsync(reservationRoom =>
+                    reservationRoom.RoomId == roomId &&
+                    (reservationRoom.Status == BookingStatus.Pending ||
+                     reservationRoom.Status == BookingStatus.Confirmed) &&
+                    reservationRoom.CheckOutDate > DateTime.Now,
+                    cancellationToken);
+
+                room.Status = hasUpcomingBooking ? RoomStatus.Reserved : RoomStatus.Available;
+                _unitOfWork.Rooms.Update(room);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
+            return true;
         }
 
         public Task<bool> UpdateRoomStatusAsync(int roomId, RoomStatus newStatus)

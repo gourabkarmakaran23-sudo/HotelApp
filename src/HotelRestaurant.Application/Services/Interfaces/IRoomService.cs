@@ -15,7 +15,8 @@ namespace HotelRestaurant.Application.Services.Interfaces
         Task<RoomDto> CreateAsync(CreateRoomDto createRoomDto);
         Task<RoomDto?> UpdateAsync(UpdateRoomDto updateRoomDto);
         Task<bool> DeleteAsync(int id);
-        Task<IEnumerable<RoomDto>> GetAvailableRoomsAsync(DateTime checkIn, DateTime checkOut);
+        Task<IEnumerable<RoomDto>> GetAvailableRoomsAsync(DateTime checkIn, DateTime checkOut, CancellationToken cancellationToken);
+        Task<bool?> ReleaseRoomAsync(int roomId, CancellationToken cancellationToken);
 
         Task<bool> UpdateRoomStatusAsync(int roomId, RoomStatus newStatus);
 

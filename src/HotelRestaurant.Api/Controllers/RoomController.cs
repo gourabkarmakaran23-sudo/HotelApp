@@ -66,6 +66,38 @@ namespace HotelRestaurant.Api.Controllers
             }
         }
 
+        [HttpGet("available")]
+        public async Task<IActionResult> GetAvailableRooms(
+            [FromQuery] DateTime checkIn,
+            [FromQuery] DateTime checkOut,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var rooms = await _roomService.GetAvailableRoomsAsync(checkIn, checkOut, cancellationToken);
+                return Ok(rooms);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching available rooms for {CheckIn} to {CheckOut}", checkIn, checkOut);
+                return StatusCode(500, "An error occurred while fetching available rooms.");
+            }
+        }
+
+        [HttpPost("{id}/release")]
+        public async Task<IActionResult> ReleaseRoom(int id, CancellationToken cancellationToken)
+        {
+            var released = await _roomService.ReleaseRoomAsync(id, cancellationToken);
+            if (released == null) return NotFound();
+            if (!released.Value)
+                return Conflict(new { message = "A room with a checked-in guest cannot be released." });
+            return Ok(new { success = true, message = "Room status has been refreshed." });
+        }
+
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateRoomDto createRoomDto)
         {

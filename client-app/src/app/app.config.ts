@@ -6,11 +6,6 @@ import { authInterceptor } from './services/auth.interceptor';
 import { hotelContextInterceptor } from './core/interceptors/hotel-context.interceptor';
 import { companyContextInterceptor } from './core/interceptors/company-context.interceptor';
 
-// Exported for services that need the base API URL
-//export const apiBaseUrl = 'http://localhost:3000/api';
-
-export const apiBaseUrl = 'http://localhost:5287/api';
-
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 
 export interface MenuPermissionOption {
   route: string;

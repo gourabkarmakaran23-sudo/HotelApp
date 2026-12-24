@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { apiBaseUrl } from '../core/api-config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class HouseKeepingService {
-  private readonly baseUrl = 'http://localhost:5287/api';
-  private readonly hkUrl = 'http://localhost:5287/api/HouseKeeping';
+  private readonly baseUrl = apiBaseUrl;
+  private readonly hkUrl = `${apiBaseUrl}/HouseKeeping`;
 
   constructor(private readonly http: HttpClient) {}
 

@@ -291,6 +291,31 @@ namespace HotelRestaurant.Api.Controllers
         }
         #endregion
 
+        [HttpPost("{id}/extend-checkout")]
+        public async Task<IActionResult> ExtendCheckout(
+            int id,
+            [FromBody] ExtendCheckoutRequest request,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var charge = await _reservationService.ExtendCheckoutAsync(
+                    id,
+                    request.NewCheckOut,
+                    cancellationToken);
+                if (charge == null) return NotFound();
+                return Ok(new { success = true, extensionCharge = charge });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
         #region GetBookingById
 
         [HttpGet("{id:int}")]

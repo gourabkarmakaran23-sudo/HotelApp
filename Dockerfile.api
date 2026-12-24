@@ -1,0 +1,24 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS migrate
+WORKDIR /src
+COPY . .
+RUN dotnet tool install --global dotnet-ef --version 10.0.16
+ENV PATH="${PATH}:/root/.dotnet/tools"
+ENTRYPOINT ["dotnet", "ef"]
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY src/ src/
+RUN dotnet restore src/HotelRestaurant.Api/HotelRestaurant.Api.csproj
+RUN dotnet publish src/HotelRestaurant.Api/HotelRestaurant.Api.csproj \
+    --configuration Release \
+    --output /app/publish \
+    --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+RUN mkdir -p /app/UploadedDocuments && chown -R 1654:1654 /app
+USER 1654
+ENV ASPNETCORE_HTTP_PORTS=10000
+EXPOSE 10000
+ENTRYPOINT ["dotnet", "HotelRestaurant.Api.dll"]

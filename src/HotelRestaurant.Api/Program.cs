@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using FluentValidation;
+using HotelRestaurant.Api.Mappings;
 using HotelRestaurant.Api.Middleware;
 using HotelRestaurant.Api.Models;
 using HotelRestaurant.Api.Services;
@@ -18,6 +19,7 @@ using HotelRestaurant.Infrastructure.Data;
 using HotelRestaurant.Infrastructure.Repositories;
 using HotelRestaurant.Infrastructure.Services;
 using HotelRestaurant.Infrastructure.UnitOfWork;
+using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -44,7 +46,9 @@ var builder = WebApplication.CreateBuilder(args);
     
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Database connection string is not configured. Set ConnectionStrings__DefaultConnection.");
+    options.UseNpgsql(connectionString);
     // ADD THIS LINE TO SUPPRESS THE EXCEPTION:
     options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
 });
@@ -77,17 +81,8 @@ builder.Services.AddScoped<IRefundService, RefundService>();
 builder.Services.AddScoped<IHouseKeepingService, HouseKeepingService>();
 
 
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAngularDevClient", policy =>
-    {
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
-});
+TypeAdapterConfig.GlobalSettings.Scan(typeof(MappingProfile).Assembly);
+builder.Services.AddMapster();
 
 // var jwtKey = builder.Configuration["JwtSettings:Key"] ?? throw new InvalidOperationException("JWT signing key is not configured.");
 // var jwtIssuer = builder.Configuration["JwtSettings:Issuer"] ?? "HotelRestaurantApi";
@@ -115,7 +110,7 @@ builder.Services.AddCors(options =>
 
 // ── 5. JWT Authentication ─────────────────────────────────────────────────────
 var jwtSection = builder.Configuration.GetSection("JwtSettings");
-var jwtKey = jwtSection["Key"] ?? throw new InvalidOperationException("JWT signing key is not configured. Set JwtSettings:Key in appsettings.");
+var jwtKey = jwtSection["Key"] ?? throw new InvalidOperationException("JWT signing key is not configured. Set JwtSettings__Key.");
 var jwtIssuer = jwtSection["Issuer"] ?? throw new InvalidOperationException("JWT issuer is not configured. Set JwtSettings:Issuer in appsettings.");
 var jwtAudience = jwtSection["Audience"] ?? throw new InvalidOperationException("JWT audience is not configured. Set JwtSettings:Audience in appsettings.");
 var key = Encoding.UTF8.GetBytes(jwtKey);
@@ -127,7 +122,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.RequireHttpsMetadata = false; // set true in production
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -144,16 +139,21 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// ── 6. CORS — allow Angular dev server ───────────────────────────────────────
+// ── 6. CORS — allow only configured browser origins ───────────────────────────
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?.Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray() ?? [];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAngular", policy =>
-        policy.WithOrigins(
-                  "http://localhost:4200",
-                  "https://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials());
+    options.AddPolicy("ConfiguredOrigins", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+    });
 });
 
 // ── 7. Controllers + Swagger ──────────────────────────────────────────────────
@@ -194,14 +194,11 @@ var app = builder.Build();
 //     await DbInitializer.InitializeAsync(context);
 // }
 
-// ── Auto-migrate on startup (dev convenience) ─────────────────────────────────
-using (var scope = app.Services.CreateScope())
+if (app.Environment.IsDevelopment())
 {
-       var services = scope.ServiceProvider;
-       var context = services.GetRequiredService<AppDbContext>();
-       await DbInitializer.InitializeAsync(context);
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DbInitializer.InitializeAsync(context);
 }
 // ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<GlobalExceptionMiddleware>();
@@ -215,14 +212,15 @@ if (app.Environment.IsDevelopment())
         c.RoutePrefix = "swagger";
     });
 }
-app.UseHttpsRedirection();
-//app.UseCors("AllowAngularDevClient");
-// Enable CORS so your Angular app (port 4200) can communicate with port 5287
-app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseRouting();
+app.UseCors("ConfiguredOrigins");
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseHttpsRedirection();
 
 var apiGroup = app.MapGroup("/api");
 

@@ -65,9 +65,9 @@ namespace HotelRestaurant.API.Controllers
                 var cancelledBookings = bookings.Count(b => b.Status == BookingStatus.Cancelled);
                 var pendingBookings = bookings.Count(b => b.Status == BookingStatus.Pending);
                 var totalRevenue = bookings.Sum(b => b.TotalAmount);
-                var occupiedRooms = bookings.SelectMany(b => b.ReservationRooms).Count(rr => rr.Status == BookingStatus.CheckedIn);
                 var totalRooms = rooms.Count();
-                var availableRooms = totalRooms - occupiedRooms;
+                var occupiedRooms = rooms.Count(room => room.Status == RoomStatus.Occupied);
+                var availableRooms = rooms.Count(room => room.Status == RoomStatus.Available);
 
                 var stats = new DashboardStatsDto
                 {

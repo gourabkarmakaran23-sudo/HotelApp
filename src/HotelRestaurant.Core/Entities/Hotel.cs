@@ -14,6 +14,11 @@ namespace HotelRestaurant.Core.Entities
         public string Phone { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public decimal Rating { get; set; }
+        public string? LogoUrl { get; set; }
+        public int ChildExtraBedAgeThreshold { get; set; } = 6;
+        public decimal ChildExtraBedCharge { get; set; } = 300m;
+        public int CheckoutGracePeriodMinutes { get; set; } = 60;
+        public decimal CheckoutHourlyCharge { get; set; }
 
         public ICollection<Room> Rooms { get; set; } = new List<Room>();
         public ICollection<Employee> Employees { get; set; } = new List<Employee>();

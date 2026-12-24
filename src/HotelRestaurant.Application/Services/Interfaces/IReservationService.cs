@@ -16,6 +16,7 @@ namespace HotelRestaurant.Application.Services.Interfaces
         Task<List<UpcomingCheckInDto>> GetUpcomingCheckInsAsync();
         Task<bool> CheckInBookingAsync(int bookingId);
         Task<bool> CheckOutBookingAsync(int bookingId, string paymentMode, decimal subtotal, decimal additionalCharges, decimal adjustmentAmount);
+        Task<decimal?> ExtendCheckoutAsync(int bookingId, DateTime newCheckOut, CancellationToken cancellationToken);
 
         Task<BookingEditDto?> GetBookingForEditAsync(int bookingId);
         //Task<BookingEditDto?> GetBookingForEditAsync(int bookingId);

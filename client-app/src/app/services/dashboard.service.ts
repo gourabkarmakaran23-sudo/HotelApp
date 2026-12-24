@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 import { DashboardSummary, DashboardStats, RoomTypeBookingHistoryResponse, OccupancyGridResponse } from '../models/dashboard.models';
 
 @Injectable({

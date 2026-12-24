@@ -2,8 +2,10 @@ import { Component, OnInit, OnDestroy, Output, EventEmitter, HostListener } from
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../services/auth.service';
+import { HotelService } from '../../../services/hotel.service';
 import { HotelSwitcherComponent } from '../hotel-switcher/hotel-switcher.component';
 import { CompanySwitcherComponent } from '../company-switcher/company-switcher.component';
+import { Subscription } from 'rxjs';
 
 @Component({
     selector: 'app-header',
@@ -14,8 +16,11 @@ import { CompanySwitcherComponent } from '../company-switcher/company-switcher.c
 export class HeaderComponent implements OnInit, OnDestroy {
   @Output() sidebarToggle = new EventEmitter<void>();
   currentTime = '';
+  hotelName = 'Hotel Management';
+  hotelLogoUrl: string | null = null;
   showUserMenu = false;
   private timer: any;
+  private hotelSubscription?: Subscription;
 
   get isAuthenticated(): boolean {
     return this.authService.isAuthenticated();
@@ -31,16 +36,33 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly router: Router,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly hotelService: HotelService
   ) {}
 
   ngOnInit(): void {
     this.updateTime();
     this.timer = setInterval(() => this.updateTime(), 1000);
+    this.hotelSubscription = this.authService.activeHotel$.subscribe(hotelId => {
+      if (!hotelId) {
+        this.hotelName = 'Hotel Management';
+        this.hotelLogoUrl = null;
+        return;
+      }
+
+      this.hotelService.getById(hotelId).subscribe({
+        next: hotel => {
+          this.hotelName = hotel.name;
+          this.hotelLogoUrl = hotel.logoUrl;
+        },
+        error: error => console.error('Failed to load hotel branding:', error)
+      });
+    });
   }
 
   ngOnDestroy(): void {
     clearInterval(this.timer);
+    this.hotelSubscription?.unsubscribe();
   }
 
   updateTime(): void {

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 
 export interface Room {
   id: number;
@@ -66,4 +66,12 @@ export class RoomService {
     `${this.baseUrl}/by-roomtype/${roomTypeId}`
   );
 }
+
+  getAvailableRooms(checkIn: string, checkOut: string): Observable<Room[]> {
+    const params = new HttpParams()
+      .set('checkIn', checkIn)
+      .set('checkOut', checkOut);
+
+    return this.http.get<Room[]>(`${this.baseUrl}/available`, { params });
+  }
 }

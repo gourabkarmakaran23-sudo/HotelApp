@@ -10,5 +10,6 @@ using HotelRestaurant.Application.DTOs;namespace HotelRestaurant.Application.Ser
         Task<IEnumerable<HotelDto>> GetAllAsync();
         Task<HotelDto?> GetByIdAsync(int id);
         Task<HotelDto> CreateAsync(CreateHotelDto dto);
+        Task<HotelDto?> UpdateAsync(int id, UpdateHotelDto dto);
     }
 }

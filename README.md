@@ -17,6 +17,10 @@ This workspace contains the initial architecture design for a professional Hotel
 - Target **PostgreSQL** as the preferred database
 - Build a **modern professional UI** in Angular
 
-## Next step
+## Deployment
 
-Open `Architecture.md` and start by scaffolding the solution with the recommended .NET CLI commands. After the solution layout is created, begin implementing the domain model and persistence layer.
+For a low-cost trial, follow [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md). For a later production deployment on AWS Lightsail with Docker Compose, Caddy-managed HTTPS, and managed PostgreSQL, follow [AWS_LIGHTSAIL_DEPLOYMENT.md](./AWS_LIGHTSAIL_DEPLOYMENT.md).
+
+## Project notes
+
+`Architecture.md` contains the original architecture proposal. The solution and application are already present; use the runbook for your selected hosting platform before deploying.

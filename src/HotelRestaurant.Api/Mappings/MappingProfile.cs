@@ -1,24 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+using Mapster;
 using HotelRestaurant.Application.DTOs.RoomSettings;
 using HotelRestaurant.Core.Entities;
 
 namespace HotelRestaurant.Api.Mappings
 {
-    public class MappingProfile : Profile
+    public class MappingProfile : IRegister
     {
-        public MappingProfile()
+        public void Register(TypeAdapterConfig config)
         {
-            // Room Settings Mappings
-            CreateMap<BedType, BedTypeDto>().ReverseMap();
-            CreateMap<BookingType, BookingTypeDto>().ReverseMap();
-            CreateMap<BookingSource, BookingSourceDto>().ReverseMap();
-
-            CreateMap<Complementary, ComplementaryDto>().ReverseMap();
-            CreateMap<FloorPlan, FloorPlanDto>().ReverseMap();
+            config.NewConfig<BedType, BedTypeDto>().TwoWays();
+            config.NewConfig<BookingType, BookingTypeDto>().TwoWays();
+            config.NewConfig<BookingSource, BookingSourceDto>().TwoWays();
+            config.NewConfig<Complementary, ComplementaryDto>().TwoWays();
+            config.NewConfig<FloorPlan, FloorPlanDto>().TwoWays();
         }
     }
 }

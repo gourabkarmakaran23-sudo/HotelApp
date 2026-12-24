@@ -66,6 +66,21 @@ namespace HotelRestaurant.Api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
+        [HttpPut("{id}")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateHotelDto dto)
+        {
+            try
+            {
+                var result = await _hotelService.UpdateAsync(id, dto);
+                return result == null ? NotFound() : Ok(result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         // GET: api/hotels/1
         [HttpGet("{id}")]
         [Authorize]

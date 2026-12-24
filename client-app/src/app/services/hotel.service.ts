@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { apiBaseUrl } from '../app.config';
+import { apiBaseUrl } from '../core/api-config';
 
 
 export interface HotelLookupDto {
@@ -19,6 +19,11 @@ export interface HotelDto {
   phone: string;
   email: string;
   rating: number;
+  logoUrl: string | null;
+  childExtraBedAgeThreshold: number;
+  childExtraBedCharge: number;
+  checkoutGracePeriodMinutes: number;
+  checkoutHourlyCharge: number;
 }
 
 export interface CreateHotelDto {
@@ -30,6 +35,14 @@ export interface CreateHotelDto {
   phone: string;
   email: string;
   rating: number;
+  logoUrl: string | null;
+  childExtraBedAgeThreshold: number;
+  childExtraBedCharge: number;
+  checkoutGracePeriodMinutes: number;
+  checkoutHourlyCharge: number;
+}
+
+export type UpdateHotelDto = Omit<CreateHotelDto, 'companyId'>;
 }
 
 @Injectable({
@@ -57,5 +70,9 @@ export class HotelService {
 
   create(dto: CreateHotelDto): Observable<HotelDto> {
     return this.http.post<HotelDto>(this.apiUrl, dto);
+  }
+
+  update(id: number, dto: UpdateHotelDto): Observable<HotelDto> {
+    return this.http.put<HotelDto>(`${this.apiUrl}/${id}`, dto);
   }
 }
