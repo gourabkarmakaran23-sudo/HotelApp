@@ -4,27 +4,34 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using HotelRestaurant.Core.Interfaces;
 using HotelRestaurant.Core.Entities;
+using HotelRestaurant.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HotelRestaurant.Api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class PaymentsController : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork;
+        private readonly AppDbContext _context;
 
-        public PaymentsController(IUnitOfWork unitOfWork)
+        public PaymentsController(AppDbContext context)
         {
-            _unitOfWork = unitOfWork;
+            _context = context;
         }
 
         [HttpGet("booking/{bookingId}")]
         public async Task<IActionResult> GetByBooking(int bookingId)
         {
-            var payments = await _unitOfWork.Payments.GetAllQueryable()
-                .Where(p => p.BookingId == bookingId)
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before viewing payments." });
+
+            var payments = await _context.Payments
+                .AsNoTracking()
+                .Where(payment => payment.HotelId == hotelId.Value && payment.BookingId == bookingId)
                 .Select(p => new {
                     p.Id,
                     p.ReceiptNo,
@@ -38,30 +45,49 @@ namespace HotelRestaurant.Api.Controllers
             return Ok(payments);
         }
 
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] PaymentDto dto)
+        public async Task<IActionResult> Create([FromBody] PaymentDto dto, CancellationToken cancellationToken)
         {
             if (dto == null) return BadRequest("Invalid payload");
             if (!ModelState.IsValid) return BadRequest(ModelState);
             if (!dto.BookingId.HasValue) return BadRequest("BookingId is required.");
 
-            var booking = await _unitOfWork.Bookings.GetByIdAsync(dto.BookingId.Value);
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before recording a payment." });
+
+            var booking = await _context.Bookings
+                .FirstOrDefaultAsync(candidate =>
+                    candidate.Id == dto.BookingId.Value && candidate.HotelId == hotelId.Value,
+                    cancellationToken);
             if (booking == null) return NotFound($"Booking {dto.BookingId.Value} not found.");
 
-            var invoiceId = dto.InvoiceId;
-            if (!invoiceId.HasValue)
+            Invoice? invoice;
+            if (dto.InvoiceId.HasValue)
             {
-                var invoice = await _unitOfWork.Invoices.GetAllQueryable()
-                    .Where(i => i.BookingId == dto.BookingId.Value)
+                invoice = await _context.Invoices
+                    .FirstOrDefaultAsync(candidate =>
+                        candidate.Id == dto.InvoiceId.Value &&
+                        candidate.BookingId == booking.Id &&
+                        candidate.HotelId == hotelId.Value,
+                        cancellationToken);
+                if (invoice == null)
+                    return BadRequest(new { message = "The invoice must belong to the selected booking and property." });
+            }
+            else
+            {
+                invoice = await _context.Invoices
+                    .Where(candidate => candidate.BookingId == booking.Id && candidate.HotelId == hotelId.Value)
                     .OrderByDescending(i => i.Id)
-                    .FirstOrDefaultAsync();
-                invoiceId = invoice?.Id;
+                    .FirstOrDefaultAsync(cancellationToken);
             }
 
             var payment = new Payment
             {
+                HotelId = hotelId.Value,
                 BookingId = dto.BookingId.Value,
-                InvoiceId = invoiceId,
+                InvoiceId = invoice?.Id,
                 ReceiptNo = string.IsNullOrWhiteSpace(dto.ReceiptNo) ? GenerateReceiptNumber(dto.BookingId.Value) : dto.ReceiptNo!.Trim(),
                 PaymentDate = dto.PaymentDate ?? DateTime.UtcNow,
                 Amount = dto.Amount,
@@ -69,38 +95,78 @@ namespace HotelRestaurant.Api.Controllers
                 Method = Enum.TryParse<PaymentMethod>(dto.PaymentMode, true, out var pm) ? pm : PaymentMethod.Cash
             };
 
-            await _unitOfWork.Payments.AddAsync(payment);
-            await _unitOfWork.SaveChangesAsync();
+            if (invoice != null && payment.Amount > invoice.DueAmount)
+                return BadRequest(new { message = "Payment cannot exceed the invoice's outstanding due." });
 
-            if (payment.InvoiceId.HasValue)
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            _context.Payments.Add(payment);
+            if (invoice != null)
             {
-                var invoice = await _unitOfWork.Invoices.GetByIdAsync(payment.InvoiceId.Value);
-                if (invoice != null)
-                {
-                    invoice.PaidAmount += payment.Amount;
-                    invoice.DueAmount = Math.Max(0, invoice.Total - invoice.PaidAmount);
-                    invoice.PaymentStatus = invoice.DueAmount == 0
-                        ? PaymentStatus.Paid
-                        : (invoice.PaidAmount > 0 ? PaymentStatus.PartiallyPaid : PaymentStatus.Unpaid);
-
-                    _unitOfWork.Invoices.Update(invoice);
-                    await _unitOfWork.SaveChangesAsync();
-                }
+                invoice.PaidAmount += payment.Amount;
+                invoice.DueAmount = Math.Max(0, invoice.Total - invoice.PaidAmount);
+                invoice.PaymentStatus = invoice.DueAmount == 0
+                    ? PaymentStatus.Paid
+                    : PaymentStatus.PartiallyPaid;
             }
 
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return Ok(new { success = true, id = payment.Id, receiptNo = payment.ReceiptNo });
         }
 
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            var p = await _unitOfWork.Payments.GetByIdAsync(id);
-            if (p == null) return NotFound();
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before deleting a payment." });
 
-            _unitOfWork.Payments.Delete(p);
-            await _unitOfWork.SaveChangesAsync();
+            var payment = await _context.Payments.FirstOrDefaultAsync(
+                candidate => candidate.Id == id && candidate.HotelId == hotelId.Value,
+                cancellationToken);
+            if (payment == null) return NotFound();
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            if (payment.InvoiceId.HasValue)
+            {
+                var invoice = await _context.Invoices.FirstOrDefaultAsync(
+                    candidate => candidate.Id == payment.InvoiceId.Value && candidate.HotelId == hotelId.Value,
+                    cancellationToken);
+                if (invoice != null)
+                {
+                    invoice.PaidAmount = Math.Max(0, invoice.PaidAmount - payment.Amount);
+                    invoice.DueAmount = Math.Max(0, invoice.Total - invoice.PaidAmount);
+                    invoice.PaymentStatus = invoice.DueAmount == 0
+                        ? PaymentStatus.Paid
+                        : invoice.PaidAmount > 0 ? PaymentStatus.PartiallyPaid : PaymentStatus.Unpaid;
+                }
+            }
+
+            _context.Payments.Remove(payment);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return Ok(new { success = true });
+        }
+
+        private int? GetActionHotelId()
+        {
+            if (User.IsInRole("SuperAdmin") &&
+                string.Equals(
+                    User.FindFirst("can_view_all_hotels")?.Value,
+                    "true",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+                    && selectedHotelId > 0
+                    ? selectedHotelId
+                    : null;
+            }
+
+            return int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId) && assignedHotelId > 0
+                ? assignedHotelId
+                : null;
         }
 
         private static string GenerateReceiptNumber(int bookingId)

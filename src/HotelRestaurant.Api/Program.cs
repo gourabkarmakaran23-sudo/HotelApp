@@ -379,3 +379,5 @@ static List<string> GenerateDateRange(DateTime fromDate, DateTime toDate)
 // 2. CRITICAL MIDDLEWARE ENDPOINT: Instructs Web API to map your controller endpoints
 app.MapControllers();
 await app.RunAsync();
+
+public partial class Program { }

@@ -53,8 +53,8 @@ namespace HotelRestaurant.Application.Services.Implementations
 
             // ২. 🎯 এবার চাইল্ড টেবিল থেকে এই ইনভয়েস আইডির আন্ডারে যতগুলো আইটেম আছে সব কুয়েরি করা হলো
             // (নোট: আপনার জেনেরিক রিপোজিটরিতে যদি GetAllAsync বা FindAsync থাকে, সেটি ব্যবহার করবেন)
-            var allItems = await _unitOfWork.OtherPaymentInvoiceItems.GetAllAsync();
-            var invoiceItems = allItems.Where(item => item.OtherPaymentInvoiceId == id).ToList();
+            var invoiceItems = (await _unitOfWork.OtherPaymentInvoiceItems.FindAsync(
+                item => item.OtherPaymentInvoiceId == id)).ToList();
             // 💡 (যদি আপনার মডেলে ফরেন কি-র নাম 'InvoiceId' বা অন্য কিছু হয়, সেটি OtherPaymentInvoiceId এর জায়গায় বসাবেন)
 
             // ৩. DTO ম্যাপ করে রিটার্ন করা
@@ -129,6 +129,10 @@ namespace HotelRestaurant.Application.Services.Implementations
             }
 
             await _unitOfWork.OtherPaymentInvoices.AddAsync(masterEntity);
+            foreach (var item in masterEntity.Items)
+            {
+                item.HotelId = masterEntity.HotelId;
+            }
             await _unitOfWork.SaveChangesAsync();
             return masterEntity.Id;
         }

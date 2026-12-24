@@ -16,6 +16,7 @@ namespace HotelRestaurant.Api.Controllers
     [ApiController]
     // HARDCODE THE ROUTE STRING DIRECTLY - DO NOT USE [controller] Token
     [Route("api/bookings")]
+    [Authorize]
     public class BookingsController : ControllerBase
     {
         private readonly IUnitOfWork _unitOfWork;
@@ -37,6 +38,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet("checkin-list")]
         public async Task<IActionResult> GetCheckInList([FromQuery] string? searchTerm)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing the check-in list." });
+
             var data = await _reservationService.GetCheckInListAsync(searchTerm);
 
             return Ok(data);
@@ -46,6 +50,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpPost("")]
         public async Task<IActionResult> CreateBooking([FromBody] CreateBookingDto dto)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before creating a booking." });
+
             try
             {
                 var result = await _reservationService.CreateBookingAsync(dto);
@@ -220,6 +227,9 @@ namespace HotelRestaurant.Api.Controllers
         {
             try
             {
+                if (!GetActionHotelId().HasValue)
+                    return BadRequest(new { message = "Select a property before viewing bookings." });
+
                 var bookings = await _unitOfWork.Bookings
                     .GetAllQueryable()
 
@@ -318,6 +328,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet("upcoming-checkins")]
         public async Task<IActionResult> GetUpcomingCheckIns()
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing upcoming check-ins." });
+
             var result =
                 await _reservationService
                     .GetUpcomingCheckInsAsync();
@@ -331,6 +344,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpPost("{id}/checkin")]
         public async Task<IActionResult> CheckInBooking(int id)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before checking in a booking." });
+
             try
             {
                 var success = await _reservationService.CheckInBookingAsync(id);
@@ -351,6 +367,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpPost("{id}/checkout")]
         public async Task<IActionResult> CheckOutBooking(int id, [FromBody] CheckOutBookingDto dto)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before checking out a booking." });
+
             try
             {
                 var success = await _reservationService.CheckOutBookingAsync(
@@ -382,6 +401,9 @@ namespace HotelRestaurant.Api.Controllers
             [FromBody] ExtendCheckoutRequest request,
             CancellationToken cancellationToken)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before extending checkout." });
+
             try
             {
                 var charge = await _reservationService.ExtendCheckoutAsync(
@@ -401,7 +423,7 @@ namespace HotelRestaurant.Api.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpPost("{id:int}/cancel")]
         public async Task<IActionResult> CancelBooking(int id, CancellationToken cancellationToken)
         {
@@ -469,7 +491,7 @@ namespace HotelRestaurant.Api.Controllers
             return Ok(transfers);
         }
 
-        [Authorize]
+        [Authorize(Roles = "Admin,SuperAdmin")]
         [HttpPost("due-transfers")]
         public async Task<IActionResult> TransferDue(
             [FromBody] BookingDueTransferRequest request,
@@ -538,7 +560,11 @@ namespace HotelRestaurant.Api.Controllers
 
         private int? GetActionHotelId()
         {
-            if (User.IsInRole("SuperAdmin"))
+            var canViewAllHotels = string.Equals(
+                User.FindFirst("can_view_all_hotels")?.Value,
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+            if (User.IsInRole("SuperAdmin") && canViewAllHotels)
             {
                 return int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
                     && selectedHotelId > 0
@@ -546,7 +572,7 @@ namespace HotelRestaurant.Api.Controllers
                     : null;
             }
 
-            return int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId)
+            return int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId) && assignedHotelId > 0
                 ? assignedHotelId
                 : null;
         }
@@ -556,6 +582,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetBookingById(int id)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing a booking." });
+
             var result =
                 await _reservationService
                     .GetBookingByIdAsync(id);

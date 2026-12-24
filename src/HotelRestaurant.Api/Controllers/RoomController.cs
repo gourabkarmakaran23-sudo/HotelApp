@@ -6,6 +6,7 @@ using HotelRestaurant.Application.DTOs.Common;
 using HotelRestaurant.Application.DTOs.Rooms;
 using HotelRestaurant.Application.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 // 1. ADD THIS IMPORT FOR FLUENTVALIDATION
 using FluentValidation;
 
@@ -13,6 +14,7 @@ namespace HotelRestaurant.Api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class RoomController : ControllerBase
     {
         private readonly IRoomService _roomService;
@@ -38,6 +40,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] FIlterDto filter)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing rooms." });
+
             try
             {
                 var rooms = await _roomService.GetAllAsync(filter);
@@ -53,6 +58,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing a room." });
+
             try
             {
                 var room = await _roomService.GetByIdAsync(id);
@@ -72,6 +80,9 @@ namespace HotelRestaurant.Api.Controllers
             [FromQuery] DateTime checkOut,
             CancellationToken cancellationToken)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing available rooms." });
+
             try
             {
                 var rooms = await _roomService.GetAvailableRoomsAsync(checkIn, checkOut, cancellationToken);
@@ -91,6 +102,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpPost("{id}/release")]
         public async Task<IActionResult> ReleaseRoom(int id, CancellationToken cancellationToken)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before releasing a room." });
+
             var released = await _roomService.ReleaseRoomAsync(id, cancellationToken);
             if (released == null) return NotFound();
             if (!released.Value)
@@ -98,9 +112,31 @@ namespace HotelRestaurant.Api.Controllers
             return Ok(new { success = true, message = "Room status has been refreshed." });
         }
 
+        private int? GetActionHotelId()
+        {
+            if (User.IsInRole("SuperAdmin") &&
+                string.Equals(
+                    User.FindFirst("can_view_all_hotels")?.Value,
+                    "true",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+                    && selectedHotelId > 0
+                    ? selectedHotelId
+                    : null;
+            }
+
+            return int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId) && assignedHotelId > 0
+                ? assignedHotelId
+                : null;
+        }
+
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateRoomDto createRoomDto)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before creating a room." });
+
             try
             {
                 // 4. USE IT TO EXPLICITLY VALIDATE INCOMING DATA
@@ -124,6 +160,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateRoomDto updateRoomDto)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before updating a room." });
+
             try
             {
                 if (id != updateRoomDto.Id)
@@ -155,6 +194,9 @@ namespace HotelRestaurant.Api.Controllers
         [HttpGet("by-roomtype/{roomTypeId}")]
         public async Task<IActionResult> GetRoomsByRoomType(int roomTypeId)
         {
+            if (!GetActionHotelId().HasValue)
+                return BadRequest(new { message = "Select a property before viewing rooms." });
+
             try
             {
                 var rooms = await _roomService.GetRoomsByRoomTypeAsync(roomTypeId);
