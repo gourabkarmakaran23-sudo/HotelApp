@@ -1,16 +1,17 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
 import { HotelService, HotelLookupDto } from '../../../services/hotel.service';
 @Component({
     selector: 'app-hotel-switcher',
-    imports: [CommonModule],
+    imports: [CommonModule, FormsModule],
     template: `
     <div class="hotel-switcher" *ngIf="isSuperAdmin">
       <label for="activeHotel" style="margin-right: 8px; font-weight: bold;">Property:</label>
-      <select id="activeHotel" [value]="activeHotelId ?? 0" (change)="onHotelChange($event)" [disabled]="loading || switching" style="padding: 4px 8px; border-radius: 4px;">
-        <option [value]="0">🏢 All Hotels (Consolidated View)</option>
-        <option *ngFor="let hotel of hotels" [value]="hotel.id">
+      <select id="activeHotel" [ngModel]="activeHotelId ?? 0" (ngModelChange)="onHotelChange($event)" [disabled]="loading || switching" style="padding: 4px 8px; border-radius: 4px;">
+        <option [ngValue]="0">🏢 All Hotels (Consolidated View)</option>
+        <option *ngFor="let hotel of hotels" [ngValue]="hotel.id">
           🏨 {{ hotel.name }}
         </option>
       </select>
@@ -50,10 +51,10 @@ export class HotelSwitcherComponent implements OnInit {
     }
   }
 
-  onHotelChange(event: Event): void {
+  onHotelChange(selectedValue: number): void {
     if (this.switching) return;
-    const selectedValue = Number((event.target as HTMLSelectElement).value);
-    this.authService.setActiveHotel(selectedValue === 0 ? null : selectedValue);
+    this.activeHotelId = selectedValue === 0 ? null : selectedValue;
+    this.authService.setActiveHotel(this.activeHotelId);
     this.switching = true;
     window.location.reload(); // Refreshes page to re-fetch data with the new X-Hotel-Id header
   }

@@ -1,17 +1,18 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
 import { CompanyLookupDto, CompanyService } from '../../../services/company.service';
 
 @Component({
     selector: 'app-company-switcher',
-    imports: [CommonModule],
+    imports: [CommonModule, FormsModule],
     template: `
     <div class="company-switcher" *ngIf="isSuperAdmin">
       <label for="activeCompany">Company:</label>
-      <select [value]="activeCompanyId ?? 0" (change)="onCompanyChange($event)">
-        <option [value]="0">🏢 All Companies</option>
-        <option *ngFor="let company of companies" [value]="company.id">
+      <select id="activeCompany" [ngModel]="activeCompanyId ?? 0" (ngModelChange)="onCompanyChange($event)">
+        <option [ngValue]="0">🏢 All Companies</option>
+        <option *ngFor="let company of companies" [ngValue]="company.id">
           🏬 {{ company.name }}
         </option>
       </select>
@@ -67,9 +68,9 @@ export class CompanySwitcherComponent implements OnInit {
     }
   }
 
-  onCompanyChange(event: Event): void {
-    const selectedValue = Number((event.target as HTMLSelectElement).value);
+  onCompanyChange(selectedValue: number): void {
     const companyId = selectedValue === 0 ? null : selectedValue;
+    this.activeCompanyId = companyId;
     this.authService.setActiveHotel(null);
     this.authService.setActiveCompany(companyId);
     window.location.reload();
