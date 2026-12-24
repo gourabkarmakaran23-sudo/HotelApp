@@ -240,6 +240,7 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
 
                 var reservationRoom = new ReservationRoom
                 {
+                    HotelId = hotelId,
                     BookingId = booking.Id,
                     RoomId = room.Id,
                     CheckInDate = pIn,   
@@ -280,6 +281,7 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
             // 7. Create Invoice Logs
             var invoice = new Invoice
             {
+                HotelId = hotelId,
                 BookingId = booking.Id,
                 InvoiceDate = DateTime.UtcNow,
                 Subtotal = dto.TotalAmount,
@@ -323,8 +325,9 @@ public async Task<BookingResultDto> CreateBookingAsync(CreateBookingDto dto)
                 InvoiceId = invoice.Id
             };
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to create booking for hotel {HotelId}.", hotelId);
             await transaction.RollbackAsync();
             throw;
         }

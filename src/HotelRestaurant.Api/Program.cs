@@ -200,6 +200,16 @@ if (app.Environment.IsDevelopment())
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DbInitializer.InitializeAsync(context);
 }
+
+if (app.Environment.IsProduction())
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await BootstrapAdminInitializer.InitializeAsync(
+        context,
+        builder.Configuration.GetSection("BootstrapAdmin"),
+        app.Logger);
+}
 // ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<GlobalExceptionMiddleware>();
 

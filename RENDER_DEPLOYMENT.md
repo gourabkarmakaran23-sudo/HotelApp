@@ -132,7 +132,22 @@ From the repository root on a trusted Windows machine:
 
 The external connection is for this one-time local operation only. Keep the deployed API on the database's internal connection. If migrating existing PostgreSQL data, first create and verify a source backup, restore to the Render database, and check `__EFMigrationsHistory` before applying migrations. Never experiment on the only copy of production data.
 
-## 6. Deploy the Angular Static Site
+## 6. Create the first SuperAdmin account
+
+The Production API does not seed a login account, and the user-creation endpoint requires an existing SuperAdmin. After applying the database migrations, add these temporary variables to the API Web Service's Render **Environment** settings:
+
+| Key | Value |
+|---|---|
+| `BootstrapAdmin__Email` | Email address you will use to sign in |
+| `BootstrapAdmin__Password` | A new, unique password of at least 12 characters |
+| `BootstrapAdmin__FullName` | Your name |
+| `BootstrapAdmin__UserName` | Optional; defaults to the part of the email before `@` |
+
+Save and deploy the API. On startup, it creates the SuperAdmin only if the database has no SuperAdmin already. It also creates an initial company and hotel only if those tables have no records; update those placeholder records in the app afterward. The password is BCrypt-hashed, and the bootstrap values are not written to logs.
+
+After the deploy reports that the API is live, remove all `BootstrapAdmin__...` variables from Render and save the changes. Then sign in using the configured email and password. If a SuperAdmin already exists, bootstrap creation is skipped.
+
+## 7. Deploy the Angular Static Site
 
 The Render build has its own Angular environment so the existing AWS production URL (`/api`) remains unchanged.
 
@@ -150,7 +165,7 @@ The Render build has its own Angular environment so the existing AWS production 
 
 The Angular Render build is static; no database password, JWT key, or other server secret belongs in it.
 
-## 7. Configure CORS and test
+## 8. Configure CORS and test
 
 1. Open the API Web Service's **Environment** settings.
 2. Add `Cors__AllowedOrigins__0` with only the exact Static Site origin, such as `https://hotel-test-site.onrender.com`. Do not include an API path or trailing slash, and do not use `*`.
@@ -159,7 +174,7 @@ The Angular Render build is static; no database password, JWT key, or other serv
 5. Check the browser developer console for CORS or failed API requests. Confirm the Angular requests use the Render API URL and end in `/api/...`.
 6. Verify that database features work after the schema migration. Do not test guest identity-document uploads with real documents: the API's local filesystem is ephemeral on Free services, so uploaded files are lost on restarts, redeploys, or idle spin-down.
 
-## 8. Optional: use `app.gsinfotech.online`
+## 9. Optional: use `app.gsinfotech.online`
 
 Initially, keep DNS unchanged and test with Render's generated URLs. When ready to use the domain:
 
@@ -170,7 +185,7 @@ Initially, keep DNS unchanged and test with Render's generated URLs. When ready 
 
 Render manages the custom-domain TLS certificate without a separate Route 53 hosted-zone fee. See [Render custom domains](https://render.com/docs/custom-domains).
 
-## 9. Tear down the test safely
+## 10. Tear down the test safely
 
 When finished, export any test records you need, then delete the Render Static Site, API Web Service, and PostgreSQL database from the dashboard. Deleting the database permanently removes its data. Do not assume that merely stopping or leaving the services idle cancels every possible charge; check the Render dashboard and billing page after cleanup. Keep GoDaddy's domain registration as-is unless you decide to change DNS.
 
