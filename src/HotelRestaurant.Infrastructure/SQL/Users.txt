@@ -20,3 +20,55 @@ dotnet run --project src\HotelRestaurant.Api\HotelRestaurant.Api.csproj --launch
 Set-Location client-app
 npm.cmd start
 
+admin
+admin@smartluth.com
+
+Admin@1235678NB
+
+Companies, Hotels, Rooms, RoomTypes, RoomTypeFacility, Employees, MenuItems, InventoryItems, Currencies, PaymentMethods, CommissionAgents, FinancialYears, Taxes, Promocodes, CancellationPolicies, Amenities, BedTypes, BookingTypes, BookingSources, BookingReferenceOptions, GuestTitles, Complementaries, FloorPlans, ApplicationMenus, RoleMenuPermissions, HouseKeepingChecklists
+
+
+1.Legacy Booking
+2.Normal Reservation Test
+3.Check In & Check Out Test
+4.Same Day Checkout and Checking Test
+5.Status check Test
+6.Stayover + Booking+ Checking=Occupied 
+7.Total Availale ROoms=Total Rooms- Maintenance Rooms
+8.Extended Checkout 
+9.Due Transfer
+10. Cancel Booking(with some cterms and conditions)
+11. Release Room 
+12. Hotel Name and Logo should be Dynamic Not Static 
+
+
+
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$key = [Convert]::ToBase64String($bytes)
+dotnet user-secrets set "JwtSettings:Key" $key --project "F:\1_Holel_Projects_Techno\Hotel_App_2026_Lattest_Render_Test\src\HotelRestaurant.Api\HotelRestaurant.Api.csproj"
+
+
+
+dotnet user-secrets set "Host=dpg-dcls7d6c6qcc73eehg1g-a.singapore-postgres.render.com;Port=5432;Database=hotel_test_db;Username=hotel_test_db_user;Password=4XtPbskGVkzGVKEzmI5HyInI9ZRmXtc8;SSL Mode=Require"
+
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=dpg-dcls7d6c6qcc73eehg1g-a.singapore-postgres.render.com;Port=5432;Database=hotel_test_db;Username=hotel_test_db_user;Password=4XtPbskGVkzGVKEzmI5HyInI9ZRmXtc8;SSL Mode=Require" --project "F:\1_Holel_Projects_Techno\Hotel_App_2026_Lattest_Render_Test\src\HotelRestaurant.Api\HotelRestaurant.Api.csproj"
+
+powershell -NoProfile -Command "$bytes=New-Object byte[] 32; $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $key=[Convert]::ToBase64String($bytes); dotnet user-secrets set 'JwtSettings:Key' $key --project 'F:\1_Holel_Projects_Techno\Hotel_App_2026_Lattest_Render_Test\src\HotelRestaurant.Api\HotelRestaurant.Api.csproj'"
+
+powershell -NoProfile -Command "$bytes=New-Object byte[] 32; $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $key=[Convert]::ToBase64String($bytes); dotnet user-secrets set 'JwtSettings:Key' $key --project 'SuperSecretKey12345!Hotel2026JwtTokenSecret'"
+
+
+dotnet user-secrets list --project .\HotelRestaurant.Api.csproj
+
+Set-Location 'F:\1_Holel_Projects_Techno\Hotel_App_2026_Lattest_Render_Test\src\HotelRestaurant.Api'
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+$key = [Convert]::ToBase64String($bytes)
+dotnet user-secrets set 'JwtSettings:Key' $key
+
+
+dotnet user-secrets init
+dotnet user-secrets set 'JwtSettings:Key' $key
