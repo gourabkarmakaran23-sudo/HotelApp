@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, Output, EventEmitter, HostListener } from
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../services/auth.service';
-import { HotelService } from '../../../services/hotel.service';
+import { HotelBrandingService } from '../../../services/hotel-branding.service';
 import { HotelSwitcherComponent } from '../hotel-switcher/hotel-switcher.component';
 import { CompanySwitcherComponent } from '../company-switcher/company-switcher.component';
 import { Subscription } from 'rxjs';
@@ -16,7 +16,7 @@ import { Subscription } from 'rxjs';
 export class HeaderComponent implements OnInit, OnDestroy {
   @Output() sidebarToggle = new EventEmitter<void>();
   currentTime = '';
-  hotelName = 'Hotel Management';
+  hotelName = '';
   hotelLogoUrl: string | null = null;
   showUserMenu = false;
   private timer: any;
@@ -37,26 +37,15 @@ export class HeaderComponent implements OnInit, OnDestroy {
   constructor(
     private readonly router: Router,
     private readonly authService: AuthService,
-    private readonly hotelService: HotelService
+    private readonly hotelBranding: HotelBrandingService
   ) {}
 
   ngOnInit(): void {
     this.updateTime();
     this.timer = setInterval(() => this.updateTime(), 1000);
-    this.hotelSubscription = this.authService.activeHotel$.subscribe(hotelId => {
-      if (!hotelId) {
-        this.hotelName = 'Hotel Management';
-        this.hotelLogoUrl = null;
-        return;
-      }
-
-      this.hotelService.getById(hotelId).subscribe({
-        next: hotel => {
-          this.hotelName = hotel.name;
-          this.hotelLogoUrl = hotel.logoUrl;
-        },
-        error: error => console.error('Failed to load hotel branding:', error)
-      });
+    this.hotelSubscription = this.hotelBranding.activeHotel$.subscribe(hotel => {
+      this.hotelName = hotel?.name ?? '';
+      this.hotelLogoUrl = hotel?.logoUrl ?? null;
     });
   }
 

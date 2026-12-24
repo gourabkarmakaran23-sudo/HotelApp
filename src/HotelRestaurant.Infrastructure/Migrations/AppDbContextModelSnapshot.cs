@@ -317,6 +317,52 @@ namespace HotelRestaurant.Infrastructure.Migrations
                     b.ToTable("Bookings");
                 });
 
+            modelBuilder.Entity("HotelRestaurant.Core.Entities.BookingDueTransfer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("HotelId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Remarks")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SourceBookingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TargetBookingId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelId");
+
+                    b.HasIndex("SourceBookingId");
+
+                    b.HasIndex("TargetBookingId");
+
+                    b.ToTable("BookingDueTransfers");
+                });
+
             modelBuilder.Entity("HotelRestaurant.Core.Entities.BookingDocument", b =>
                 {
                     b.Property<int>("Id")
@@ -2627,6 +2673,33 @@ namespace HotelRestaurant.Infrastructure.Migrations
                     b.Navigation("Guest");
 
                     b.Navigation("Hotel");
+                });
+
+            modelBuilder.Entity("HotelRestaurant.Core.Entities.BookingDueTransfer", b =>
+                {
+                    b.HasOne("HotelRestaurant.Core.Entities.Hotel", "Hotel")
+                        .WithMany()
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelRestaurant.Core.Entities.Booking", "SourceBooking")
+                        .WithMany()
+                        .HasForeignKey("SourceBookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelRestaurant.Core.Entities.Booking", "TargetBooking")
+                        .WithMany()
+                        .HasForeignKey("TargetBookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hotel");
+
+                    b.Navigation("SourceBooking");
+
+                    b.Navigation("TargetBooking");
                 });
 
             modelBuilder.Entity("HotelRestaurant.Core.Entities.BookingDocument", b =>

@@ -30,6 +30,11 @@ export class RegisterComponent implements OnInit {
   availableHotels: HotelLookupDto[] = [];
   roleOptions = ['SuperAdmin', 'Admin', 'User'];
 
+  get brandName(): string {
+    const hotelId = Number(this.form.controls.hotelId.value);
+    return this.availableHotels.find(hotel => hotel.id === hotelId)?.name ?? '';
+  }
+
   constructor(
     private readonly fb: FormBuilder,
     private readonly authService: AuthService,
@@ -45,8 +50,13 @@ export class RegisterComponent implements OnInit {
     });
 
     this.hotelService.getLookup().subscribe({
-      next: (hotels) => this.availableHotels = hotels,
-      error: () => this.availableHotels = []
+      next: (hotels) => {
+        this.availableHotels = hotels;
+      },
+      error: (error) => {
+        console.error('Failed to load properties for user registration:', error);
+        this.availableHotels = [];
+      }
     });
   }
 

@@ -1,7 +1,7 @@
 <footer class="app-footer">
-  <div class="footer-left">
+  <div class="footer-left" *ngIf="hotelName">
     <span class="material-icons">hotel</span>
-    <span>&copy; {{ year }} StayLux Hotel Management System</span>
+    <span>&copy; {{ year }} {{ hotelName }}</span>
   </div>
   <div class="footer-right">
     <span>Version 1.0.0</span>

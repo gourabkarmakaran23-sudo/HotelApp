@@ -1,7 +1,7 @@
 <div class="auth-shell register-shell">
   <section class="auth-panel">
     <div class="auth-header">
-      <p class="eyebrow">SMARTLüth Hospitality</p>
+      <p class="eyebrow" *ngIf="brandName">{{ brandName }}</p>
       <h1>Create user</h1>
       <p>Create an account and assign its role, company, and hotel access.</p>
     </div>

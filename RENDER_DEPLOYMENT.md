@@ -87,6 +87,7 @@ Render stores these environment values in the service configuration. Do not put 
 ## 5. Create the database schema
 
 The API intentionally does not automatically migrate a production database at startup. Apply EF Core migrations once to the test database before testing API features.
+The reservation-operation screens use the `20261001120000_AddReservationOperations` migration for their menu entries and the due-transfer audit ledger; ensure this migration is applied before using those screens.
 
 From the repository root on a trusted Windows machine:
 

@@ -25,6 +25,7 @@ namespace HotelRestaurant.Infrastructure.Data
         public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
         //public DbSet<Reservation> Reservations => Set<Reservation>();
         public DbSet<Booking> Bookings => Set<Booking>();
+        public DbSet<BookingDueTransfer> BookingDueTransfers => Set<BookingDueTransfer>();
         public DbSet<ReservationRoom> ReservationRooms => Set<ReservationRoom>();
         public DbSet<Employee> Employees => Set<Employee>();
         public DbSet<MenuItem> MenuItems => Set<MenuItem>();
@@ -275,6 +276,24 @@ namespace HotelRestaurant.Infrastructure.Data
                 .HasOne(x => x.Room)
                 .WithMany()
                 .HasForeignKey(x => x.RoomId);
+
+            modelBuilder.Entity<BookingDueTransfer>(entity =>
+            {
+                entity.Property(transfer => transfer.Amount).HasPrecision(12, 2);
+                entity.Property(transfer => transfer.Remarks).HasMaxLength(500);
+                entity.HasOne(transfer => transfer.Hotel)
+                    .WithMany()
+                    .HasForeignKey(transfer => transfer.HotelId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(transfer => transfer.SourceBooking)
+                    .WithMany()
+                    .HasForeignKey(transfer => transfer.SourceBookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(transfer => transfer.TargetBooking)
+                    .WithMany()
+                    .HasForeignKey(transfer => transfer.TargetBookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
             // modelBuilder.Entity<Reservation>(entity =>
             // {
             //     entity.Property(r => r.TotalAmount).HasPrecision(12, 2);

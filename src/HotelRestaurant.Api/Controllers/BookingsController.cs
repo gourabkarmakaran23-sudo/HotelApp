@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using HotelRestaurant.Application.Services.Interfaces;
 using HotelRestaurant.Application.DTOs.Reservation;
 using HotelRestaurant.Application.DTOs.CheckOut;
+using HotelRestaurant.Infrastructure.Data;
 
 namespace HotelRestaurant.Api.Controllers
 {
@@ -20,13 +21,16 @@ namespace HotelRestaurant.Api.Controllers
         private readonly IUnitOfWork _unitOfWork;
 
         private readonly IReservationService _reservationService;
+        private readonly AppDbContext _context;
 
         public BookingsController(
             IUnitOfWork unitOfWork,
-            IReservationService reservationService)
+            IReservationService reservationService,
+            AppDbContext context)
         {
             _unitOfWork = unitOfWork;
             _reservationService = reservationService;
+            _context = context;
         }
 
         #region GetCheckInList 
@@ -128,6 +132,86 @@ namespace HotelRestaurant.Api.Controllers
         }
         #endregion
 
+        [Authorize]
+        [HttpGet("operations")]
+        public async Task<IActionResult> GetOperationBookings(
+            [FromQuery] string screen,
+            CancellationToken cancellationToken)
+        {
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before viewing reservation operations." });
+
+            var operation = (screen ?? string.Empty).Trim().ToLowerInvariant();
+            var bookingsQuery = _context.Bookings
+                .AsNoTracking()
+                .Where(booking => booking.HotelId == hotelId.Value);
+
+            bookingsQuery = operation switch
+            {
+                "cancel" => bookingsQuery.Where(booking =>
+                    booking.Status == BookingStatus.Pending || booking.Status == BookingStatus.Confirmed),
+                "extended-checkout" => bookingsQuery.Where(booking => booking.Status == BookingStatus.CheckedIn),
+                "due-transfer" => bookingsQuery.Where(booking => booking.Status != BookingStatus.Cancelled),
+                _ => bookingsQuery
+            };
+
+            if (operation is not ("cancel" or "extended-checkout" or "due-transfer"))
+                return BadRequest(new { message = "Choose a supported reservation operation." });
+
+            var bookings = await bookingsQuery
+                .OrderByDescending(booking => booking.CreatedAt)
+                .Select(booking => new
+                {
+                    booking.Id,
+                    booking.BookingNumber,
+                    booking.TotalAmount,
+                    booking.Status,
+                    Name = booking.Guest == null
+                        ? "Unknown Guest"
+                        : booking.Guest.FirstName + " " + booking.Guest.LastName,
+                    RoomNo = booking.ReservationRooms
+                        .OrderBy(room => room.CheckInDate)
+                        .Select(room => room.Room == null ? null : room.Room.RoomNumber)
+                        .FirstOrDefault(),
+                    CheckIn = booking.ReservationRooms
+                        .OrderBy(room => room.CheckInDate)
+                        .Select(room => (DateTime?)room.CheckInDate)
+                        .FirstOrDefault(),
+                    CheckOut = booking.ReservationRooms
+                        .OrderByDescending(room => room.CheckOutDate)
+                        .Select(room => (DateTime?)room.CheckOutDate)
+                        .FirstOrDefault(),
+                    PaymentStatus = booking.Invoices
+                        .OrderByDescending(invoice => invoice.Id)
+                        .Select(invoice => (PaymentStatus?)invoice.PaymentStatus)
+                        .FirstOrDefault(),
+                    DueAmount = booking.Invoices
+                        .OrderByDescending(invoice => invoice.Id)
+                        .Select(invoice => (decimal?)invoice.DueAmount)
+                        .FirstOrDefault(),
+                    PaidAmount = booking.Invoices
+                        .OrderByDescending(invoice => invoice.Id)
+                        .Select(invoice => (decimal?)invoice.PaidAmount)
+                        .FirstOrDefault()
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(bookings.Select(booking => new
+            {
+                id = booking.Id,
+                bookingNumber = booking.BookingNumber,
+                name = booking.Name,
+                guestName = booking.Name,
+                roomNo = booking.RoomNo ?? string.Empty,
+                checkIn = booking.CheckIn,
+                checkOut = booking.CheckOut,
+                bookingStatus = booking.Status.ToString(),
+                paymentStatus = booking.PaymentStatus?.ToString() ?? "Unpaid",
+                amount = booking.TotalAmount,
+                dueAmount = booking.DueAmount ?? Math.Max(0, booking.TotalAmount - (booking.PaidAmount ?? 0m))
+            }));
+        }
 
         #region GetAllBookings
 
@@ -212,6 +296,7 @@ namespace HotelRestaurant.Api.Controllers
                             : "Unpaid",
 
                         amount = b.TotalAmount,
+                        dueAmount = invoice?.DueAmount ?? Math.Max(0, b.TotalAmount - (invoice?.PaidAmount ?? 0m)),
 
                         bookingStatus = b.Status.ToString()
                     };
@@ -316,6 +401,156 @@ namespace HotelRestaurant.Api.Controllers
             }
         }
 
+        [Authorize]
+        [HttpPost("{id:int}/cancel")]
+        public async Task<IActionResult> CancelBooking(int id, CancellationToken cancellationToken)
+        {
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before cancelling a booking." });
+
+            var booking = await _context.Bookings
+                .Include(candidate => candidate.ReservationRooms)
+                .FirstOrDefaultAsync(candidate => candidate.Id == id && candidate.HotelId == hotelId.Value, cancellationToken);
+            if (booking == null) return NotFound();
+            if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Confirmed)
+                return Conflict(new { message = "Only pending or confirmed bookings can be cancelled." });
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            booking.Status = BookingStatus.Cancelled;
+            foreach (var reservationRoom in booking.ReservationRooms)
+            {
+                reservationRoom.Status = BookingStatus.Cancelled;
+            }
+
+            var roomIds = booking.ReservationRooms.Select(reservationRoom => reservationRoom.RoomId).Distinct().ToArray();
+            var reservedRooms = await _context.Rooms
+                .Where(room => roomIds.Contains(room.Id) && room.Status == RoomStatus.Reserved)
+                .ToListAsync(cancellationToken);
+            foreach (var room in reservedRooms)
+            {
+                var hasOtherActiveReservation = await _context.ReservationRooms.AnyAsync(reservationRoom =>
+                    reservationRoom.RoomId == room.Id &&
+                    reservationRoom.BookingId != booking.Id &&
+                    (reservationRoom.Status == BookingStatus.Pending || reservationRoom.Status == BookingStatus.Confirmed ||
+                     reservationRoom.Status == BookingStatus.CheckedIn) &&
+                    reservationRoom.CheckOutDate > DateTime.UtcNow, cancellationToken);
+                if (!hasOtherActiveReservation) room.Status = RoomStatus.Available;
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Ok(new { success = true, message = $"Booking {booking.BookingNumber} was cancelled." });
+        }
+
+        [Authorize]
+        [HttpGet("due-transfers")]
+        public async Task<IActionResult> GetDueTransfers(CancellationToken cancellationToken)
+        {
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before viewing due transfers." });
+
+            var transfers = await _context.BookingDueTransfers
+                .Where(transfer => transfer.HotelId == hotelId.Value)
+                .OrderByDescending(transfer => transfer.CreatedAt)
+                .Take(100)
+                .Select(transfer => new
+                {
+                    transfer.Id,
+                    bookingNumber = transfer.SourceBooking == null ? string.Empty : transfer.SourceBooking.BookingNumber,
+                    targetBookingNumber = transfer.TargetBooking == null ? string.Empty : transfer.TargetBooking.BookingNumber,
+                    transfer.Amount,
+                    transfer.Remarks,
+                    transfer.CreatedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(transfers);
+        }
+
+        [Authorize]
+        [HttpPost("due-transfers")]
+        public async Task<IActionResult> TransferDue(
+            [FromBody] BookingDueTransferRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (request.SourceBookingId <= 0 || request.TargetBookingId <= 0 ||
+                request.SourceBookingId == request.TargetBookingId || request.Amount <= 0 ||
+                request.Amount != decimal.Round(request.Amount, 2))
+                return BadRequest(new { message = "Choose two different bookings and an amount with at most two decimal places." });
+
+            var hotelId = GetActionHotelId();
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before transferring a booking due." });
+
+            var sourceBooking = await _context.Bookings
+                .FirstOrDefaultAsync(booking => booking.Id == request.SourceBookingId &&
+                    booking.HotelId == hotelId.Value && booking.Status != BookingStatus.Cancelled, cancellationToken);
+            var targetBooking = await _context.Bookings
+                .FirstOrDefaultAsync(booking => booking.Id == request.TargetBookingId &&
+                    booking.HotelId == hotelId.Value && booking.Status != BookingStatus.Cancelled, cancellationToken);
+            if (sourceBooking == null || targetBooking == null)
+                return NotFound(new { message = "Both bookings must belong to the selected property and be active." });
+
+            var sourceInvoice = await _context.Invoices
+                .Where(invoice => invoice.BookingId == sourceBooking.Id && invoice.HotelId == hotelId.Value)
+                .OrderByDescending(invoice => invoice.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            var targetInvoice = await _context.Invoices
+                .Where(invoice => invoice.BookingId == targetBooking.Id && invoice.HotelId == hotelId.Value)
+                .OrderByDescending(invoice => invoice.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (sourceInvoice == null || targetInvoice == null)
+                return BadRequest(new { message = "Both bookings need an invoice before a due can be transferred." });
+            if (request.Amount > sourceInvoice.DueAmount)
+                return BadRequest(new { message = "The transfer amount cannot exceed the source booking's outstanding due." });
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            sourceInvoice.Total -= request.Amount;
+            sourceInvoice.DueAmount -= request.Amount;
+            targetInvoice.Total += request.Amount;
+            targetInvoice.DueAmount += request.Amount;
+            sourceInvoice.PaymentStatus = sourceInvoice.DueAmount == 0
+                ? PaymentStatus.Paid
+                : sourceInvoice.PaidAmount > 0 ? PaymentStatus.PartiallyPaid : PaymentStatus.Unpaid;
+            targetInvoice.PaymentStatus = targetInvoice.DueAmount == 0
+                ? PaymentStatus.Paid
+                : targetInvoice.PaidAmount > 0 ? PaymentStatus.PartiallyPaid : PaymentStatus.Unpaid;
+
+            _context.BookingDueTransfers.Add(new BookingDueTransfer
+            {
+                HotelId = hotelId.Value,
+                SourceBookingId = sourceBooking.Id,
+                TargetBookingId = targetBooking.Id,
+                Amount = request.Amount,
+                Remarks = request.Remarks?.Trim() ?? string.Empty
+            });
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                message = $"{request.Amount:0.00} transferred from {sourceBooking.BookingNumber} to {targetBooking.BookingNumber}."
+            });
+        }
+
+        private int? GetActionHotelId()
+        {
+            if (User.IsInRole("SuperAdmin"))
+            {
+                return int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+                    && selectedHotelId > 0
+                    ? selectedHotelId
+                    : null;
+            }
+
+            return int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId)
+                ? assignedHotelId
+                : null;
+        }
+
         #region GetBookingById
 
         [HttpGet("{id:int}")]
@@ -356,5 +591,13 @@ namespace HotelRestaurant.Api.Controllers
         }
         #endregion
 
+    }
+
+    public sealed class BookingDueTransferRequest
+    {
+        public int SourceBookingId { get; set; }
+        public int TargetBookingId { get; set; }
+        public decimal Amount { get; set; }
+        public string? Remarks { get; set; }
     }
 }

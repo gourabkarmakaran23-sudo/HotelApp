@@ -1,0 +1,151 @@
+<section class="operations-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Front Office</p>
+      <h1>{{ title }}</h1>
+    </div>
+    <input class="search" type="search" [(ngModel)]="searchText"
+      [placeholder]="screen === 'release-room' ? 'Search room' : 'Search booking or guest'" />
+  </header>
+
+  <p class="notice error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="notice success" role="status" *ngIf="message">{{ message }}</p>
+  <div class="loading-state" *ngIf="loading" role="status" aria-live="polite">
+    <svg class="loading-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="loader-track" cx="24" cy="24" r="19"></circle>
+      <path class="loader-arc" d="M24 5a19 19 0 0 1 19 19"></path>
+    </svg>
+    <span>Loading {{ screen === 'release-room' ? 'rooms' : 'bookings' }}…</span>
+  </div>
+
+  <ng-container *ngIf="!loading && screen === 'cancel'">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Stay</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let booking of filteredBookings">
+            <td>{{ booking.bookingNumber }}</td>
+            <td>{{ booking.guestName || booking.name }}</td>
+            <td>{{ booking.roomNo || '—' }}</td>
+            <td>{{ booking.checkIn | date:'mediumDate' }} – {{ booking.checkOut | date:'mediumDate' }}</td>
+            <td><span class="status">{{ booking.bookingStatus }}</span></td>
+            <td><button class="danger" type="button" (click)="cancelBooking(booking)"
+              [disabled]="processing || !canCancel(booking)">
+              {{ requiresPropertySelection ? 'Select property' : canCancel(booking) ? 'Cancel booking' : 'Not cancellable' }}
+            </button></td>
+          </tr>
+          <tr *ngIf="filteredBookings.length === 0"><td colspan="6" class="empty">No bookings found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="!loading && screen === 'extended-checkout'">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Current checkout</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let booking of filteredBookings">
+            <td>{{ booking.bookingNumber }}</td>
+            <td>{{ booking.guestName || booking.name }}</td>
+            <td>{{ booking.roomNo || '—' }}</td>
+            <td>{{ booking.checkOut | date:'medium' }}</td>
+            <td><span class="status">{{ booking.bookingStatus }}</span></td>
+            <td><button type="button" (click)="selectForExtension(booking)"
+              [disabled]="processing || requiresPropertySelection || booking.bookingStatus.toLowerCase() !== 'checkedin'">
+              {{ requiresPropertySelection ? 'Select property' : booking.bookingStatus.toLowerCase() === 'checkedin' ? 'Extend' : 'Checked-in only' }}
+            </button></td>
+          </tr>
+          <tr *ngIf="filteredBookings.length === 0"><td colspan="6" class="empty">No bookings found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <form class="action-card" *ngIf="selectedBooking" (ngSubmit)="extendCheckout()">
+      <h2>Extend {{ selectedBooking.bookingNumber }}</h2>
+      <label for="newCheckout">New checkout date and time</label>
+      <input id="newCheckout" type="datetime-local" name="newCheckOut" [(ngModel)]="newCheckOut" required />
+      <button type="submit" [disabled]="processing">{{ processing ? 'Saving…' : 'Save extension' }}</button>
+    </form>
+  </ng-container>
+
+  <ng-container *ngIf="!loading && screen === 'due-transfer'">
+    <form class="action-card transfer-card" (ngSubmit)="transferDue()">
+      <h2>Move an outstanding balance between bookings</h2>
+      <div class="form-grid">
+        <label>From booking
+          <select name="sourceBookingId" [(ngModel)]="sourceBookingId" required>
+            <option [ngValue]="0">Select booking</option>
+            <option *ngFor="let booking of bookings" [ngValue]="booking.id" [disabled]="booking.dueAmount <= 0">
+              {{ booking.bookingNumber }} · {{ booking.guestName || booking.name }} · Due {{ formatCurrency(booking.dueAmount) }}
+            </option>
+          </select>
+        </label>
+        <label>To booking
+          <select name="targetBookingId" [(ngModel)]="targetBookingId" required>
+            <option [ngValue]="0">Select booking</option>
+            <option *ngFor="let booking of bookings" [ngValue]="booking.id" [disabled]="booking.id === sourceBookingId">
+              {{ booking.bookingNumber }} · {{ booking.guestName || booking.name }}
+            </option>
+          </select>
+        </label>
+        <label>Transfer amount
+          <input type="number" name="transferAmount" min="0.01" [max]="sourceBooking?.dueAmount ?? null"
+            step="0.01" [(ngModel)]="transferAmount" required />
+        </label>
+        <label>Remarks
+          <input type="text" name="transferRemarks" maxlength="500" [(ngModel)]="transferRemarks" />
+        </label>
+      </div>
+      <p class="hint" *ngIf="sourceBooking">Available source due: {{ formatCurrency(sourceBooking.dueAmount) }}</p>
+      <button type="submit" [disabled]="processing || requiresPropertySelection || bookings.length < 2">
+        {{ requiresPropertySelection ? 'Select property' : processing ? 'Transferring…' : 'Transfer due' }}
+      </button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Payment status</th><th>Due</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let booking of filteredBookings">
+            <td>{{ booking.bookingNumber }}</td><td>{{ booking.guestName || booking.name }}</td>
+            <td>{{ booking.roomNo || '—' }}</td><td>{{ booking.paymentStatus }}</td>
+            <td>{{ formatCurrency(booking.dueAmount) }}</td>
+          </tr>
+          <tr *ngIf="filteredBookings.length === 0"><td colspan="5" class="empty">No bookings found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <h2>Recent due transfers</h2>
+      <table>
+        <thead><tr><th>From booking</th><th>To booking</th><th>Amount</th><th>Date</th><th>Remarks</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let transfer of transfers">
+            <td>{{ transfer.bookingNumber }}</td><td>{{ transfer.targetBookingNumber }}</td>
+            <td>{{ formatCurrency(transfer.amount) }}</td><td>{{ transfer.createdAt | date:'medium' }}</td>
+            <td>{{ transfer.remarks || '—' }}</td>
+          </tr>
+          <tr *ngIf="transfers.length === 0"><td colspan="5" class="empty">No due transfers recorded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="!loading && screen === 'release-room'">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let room of filteredRooms">
+            <td>{{ room.roomNumber }}</td><td>{{ room.roomTypeName || '—' }}</td>
+            <td>{{ room.floorNo }}</td><td><span class="status">{{ room.status }}</span></td>
+            <td><button type="button" (click)="releaseRoom(room)"
+              [disabled]="processingRoomId !== null || requiresPropertySelection || room.status.toLowerCase() === 'occupied'">
+              {{ requiresPropertySelection ? 'Select property' : processingRoomId === room.id ? 'Releasing…' : 'Release room' }}
+            </button></td>
+          </tr>
+          <tr *ngIf="filteredRooms.length === 0"><td colspan="5" class="empty">No rooms found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>

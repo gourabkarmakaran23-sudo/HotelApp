@@ -7,6 +7,7 @@ import { ColDef, GridOptions } from 'ag-grid-community';
 
 import { DashboardService } from '../../services/dashboard.service';
 import { DashboardSummary, DashboardStats, RoomTypeBookingHistoryRow } from '../../models/dashboard.models';
+import { catchError, finalize, of, switchMap, timeout } from 'rxjs';
 
 interface RoomOccupancy {
   roomNumber: string;
@@ -197,112 +198,24 @@ export class DashboardComponent implements OnInit {
   loadOccupancyData(): void {
     this.loading = true;
     this.error = '';
-    
+
     const from = new Date(this.fromDate);
     const to = new Date(this.toDate);
-
-    // Prefill from local asset so UI shows dummy data immediately during development
-    this.dashboardService.getOccupancyFromAsset().subscribe(
-      (asset) => {
-        if (asset && asset.rooms && asset.rooms.length > 0 && asset.dates) {
-          this.roomData = asset.rooms as RoomOccupancy[];
-          this.buildColumnDefinitions(asset.dates);
-        }
-      },
-      (assetErr) => {
-        // ignore — we'll attempt to fetch from API below or fall back to in-memory generator
-        console.warn('Prefill asset failed', assetErr);
-      }
-    );
-
-    this.dashboardService.getOccupancyGrid(from, to, this.searchRoomNumber).subscribe(
-      (response) => {
-        console.log('Occupancy data received:', response);
-        // If API returned rooms, use them. If rooms is empty, fall back to local asset.
-        if (response && response.rooms && response.dates && response.rooms.length > 0) {
-          this.roomData = response.rooms;
-          this.buildColumnDefinitions(response.dates);
-          this.loading = false;
-          return;
-        }
-
-        console.warn('Occupancy API returned no rooms; falling back to local dummy asset.');
-        this.dashboardService.getOccupancyFromAsset().subscribe(
-          (asset) => {
-            if (asset && asset.rooms && asset.rooms.length > 0 && asset.dates) {
-              this.roomData = asset.rooms as RoomOccupancy[];
-              this.buildColumnDefinitions(asset.dates);
-            } else {
-              this.generateDummyRoomData();
-            }
-            this.loading = false;
-          },
-          (assetErr) => {
-            console.warn('Failed to load local dummy asset, falling back to in-memory dummy', assetErr);
-            this.generateDummyRoomData();
-            this.loading = false;
-          }
-        );
-      },
-      (error) => {
+    this.dashboardService.getOccupancyGrid(from, to, this.searchRoomNumber).pipe(
+      timeout({ first: 15000 }),
+      switchMap(response => response?.rooms?.length
+        ? of(response)
+        : of({ rooms: [], dates: [] })),
+      catchError(error => {
         console.error('Error loading occupancy data:', error);
-        this.error = 'Failed to load occupancy data. Using dummy data for now.';
-        // Try to load a local dummy JSON asset first (more realistic structure)
-        this.dashboardService.getOccupancyFromAsset().subscribe(
-          (asset) => {
-            if (asset && asset.rooms && asset.dates) {
-              this.roomData = asset.rooms as RoomOccupancy[];
-              this.buildColumnDefinitions(asset.dates);
-            } else {
-              this.generateDummyRoomData();
-            }
-          },
-          (assetErr) => {
-            console.warn('Failed to load local dummy asset, falling back to in-memory dummy', assetErr);
-            this.generateDummyRoomData();
-          }
-        );
-        this.loading = false;
-      }
-    );
-  }
-
-  private generateDummyRoomData(): void {
-    const dummyRooms: RoomOccupancy[] = [
-      { roomNumber: '401 (FNV)', roomId: 1 },
-      { roomNumber: '501 (PV)', roomId: 2 },
-      { roomNumber: '502 (ENV)', roomId: 3 },
-      { roomNumber: '503 (ENV)', roomId: 4 },
-      { roomNumber: '504 (FNV)', roomId: 5 },
-      { roomNumber: '601 (FNV)', roomId: 6 },
-      { roomNumber: '602 (NV)', roomId: 7 },
-      { roomNumber: '603 (NV)', roomId: 8 },
-      { roomNumber: '604 (NV)', roomId: 9 },
-    ];
-
-    const dates: string[] = [];
-    const today = new Date(this.fromDate);
-    const endDate = new Date(this.toDate);
-    
-    while (today <= endDate) {
-      const dateKey = today.toISOString().split('T')[0];
-      const dateDisplay = today.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      dates.push(dateDisplay);
-      
-      today.setDate(today.getDate() + 1);
-    }
-
-    // Add dummy data for each room and date
-    dummyRooms.forEach((room, roomIdx) => {
-      dates.forEach((dateStr) => {
-        const statuses = ['CheckIn', 'CheckOut', 'Occupied', 'Available'];
-        const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-        room[dateStr] = { date: dateStr, status: randomStatus };
-      });
+        this.error = 'Unable to load occupancy data. Please try again.';
+        return of({ rooms: [], dates: [] });
+      }),
+      finalize(() => this.loading = false)
+    ).subscribe(response => {
+      this.roomData = response.rooms as RoomOccupancy[];
+      this.buildColumnDefinitions(response.dates);
     });
-
-    this.roomData = dummyRooms;
-    this.buildColumnDefinitions(dates);
   }
 
   private buildColumnDefinitions(dates: string[]): void {

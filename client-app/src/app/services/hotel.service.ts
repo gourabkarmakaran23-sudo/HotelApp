@@ -12,6 +12,7 @@ export interface HotelLookupDto {
 
 export interface HotelDto {
   id: number;
+  companyId: number;
   name: string;
   address: string;
   city: string;
@@ -43,7 +44,6 @@ export interface CreateHotelDto {
 }
 
 export type UpdateHotelDto = Omit<CreateHotelDto, 'companyId'>;
-}
 
 @Injectable({
   providedIn: 'root'

@@ -42,7 +42,7 @@ namespace HotelRestaurant.API.Controllers
                     .GetAllQueryable()
                     .AsQueryable();
 
-                if (!isSuperAdmin && selectedHotelId.HasValue)
+                if (selectedHotelId.HasValue)
                 {
                     bookingsQuery = bookingsQuery.Where(b => b.HotelId == selectedHotelId.Value);
                     roomsQuery = roomsQuery.Where(r => r.HotelId == selectedHotelId.Value);
@@ -110,7 +110,12 @@ namespace HotelRestaurant.API.Controllers
                     .Where(rr => rr.CheckInDate < toDate && rr.CheckOutDate > fromDate && rr.Status != BookingStatus.Cancelled)
                     .AsQueryable();
 
-                if (!isSuperAdmin && selectedHotelId.HasValue)
+                if (isSuperAdmin && selectedHotelId.HasValue)
+                {
+                    roomsQuery = roomsQuery.Where(r => r.HotelId == selectedHotelId.Value);
+                    reservationRoomsQuery = reservationRoomsQuery.Where(rr => rr.HotelId == selectedHotelId.Value);
+                }
+                else if (!isSuperAdmin && selectedHotelId.HasValue)
                 {
                     roomsQuery = roomsQuery.Where(r => r.HotelId == selectedHotelId.Value);
                     reservationRoomsQuery = reservationRoomsQuery.Where(rr => rr.HotelId == selectedHotelId.Value);

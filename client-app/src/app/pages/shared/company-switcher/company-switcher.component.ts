@@ -70,6 +70,7 @@ export class CompanySwitcherComponent implements OnInit {
   onCompanyChange(event: Event): void {
     const selectedValue = Number((event.target as HTMLSelectElement).value);
     const companyId = selectedValue === 0 ? null : selectedValue;
+    this.authService.setActiveHotel(null);
     this.authService.setActiveCompany(companyId);
     window.location.reload();
   }

@@ -20,6 +20,7 @@ import { LaundryProductsComponent } from './pages/house-keeping/laundry-products
 import { LaundryComponent } from './pages/house-keeping/laundry/laundry.component';
 import { LaundryPaymentComponent } from './pages/house-keeping/laundry-payment/laundry-payment.component';
 import { Dashboard2Component } from './pages/dashboard2/dashboard2.component';
+import { ReservationOperationsComponent } from './pages/reservation-operations/reservation-operations.component';
 
 export const routes: Routes = [
   { path: '',           redirectTo: 'dashboard', pathMatch: 'full' },
@@ -70,6 +71,35 @@ export const routes: Routes = [
     path: 'booking-list',
     component: BookingListComponent,
     canActivate: [AuthGuard]
+  },
+  {
+    path: 'legacy-booking',
+    component: BookingListComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'cancellation',
+    component: ReservationOperationsComponent,
+    canActivate: [AuthGuard],
+    data: { screen: 'cancel' }
+  },
+  {
+    path: 'extended-checkout',
+    component: ReservationOperationsComponent,
+    canActivate: [AuthGuard],
+    data: { screen: 'extended-checkout' }
+  },
+  {
+    path: 'due-transfer',
+    component: ReservationOperationsComponent,
+    canActivate: [AuthGuard],
+    data: { screen: 'due-transfer' }
+  },
+  {
+    path: 'release-room',
+    component: ReservationOperationsComponent,
+    canActivate: [AuthGuard],
+    data: { screen: 'release-room' }
   },
   {
     path: 'booking-engine',

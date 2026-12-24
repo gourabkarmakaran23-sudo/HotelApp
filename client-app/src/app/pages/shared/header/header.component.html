@@ -3,12 +3,11 @@
     <button class="menu-btn" (click)="toggleSidebar()">
       <span class="material-icons">menu</span>
     </button>
-    <div class="brand">
+    <div class="brand" *ngIf="hotelName">
       <img *ngIf="hotelLogoUrl; else defaultHotelIcon" class="brand-logo" [src]="hotelLogoUrl" [alt]="hotelName" />
       <ng-template #defaultHotelIcon><span class="brand-icon material-icons">hotel</span></ng-template>
       <div class="brand-text">
         <span class="brand-name">{{ hotelName }}</span>
-        <span class="brand-subtitle">Hospitality Management</span>
       </div>
     </div>
   </div>

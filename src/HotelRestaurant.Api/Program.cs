@@ -237,13 +237,37 @@ var apiGroup = app.MapGroup("/api");
 
 var authGroup = apiGroup.MapGroup("/auth");
 
-apiGroup.MapGet("/dashboard/summary", async (AppDbContext context, ClaimsPrincipal user) =>
+apiGroup.MapGet("/dashboard/summary", async (AppDbContext context, ClaimsPrincipal user, HttpRequest request) =>
 {
-    var activeBookings =
-    await context.Bookings.CountAsync();
-    var revenue = await context.Invoices.SumAsync(i => (decimal?)i.Total) ?? 0m;
-    var totalRooms = await context.Rooms.CountAsync();
-    var pendingRequests = await context.Orders.CountAsync();
+    int? hotelId = null;
+    if (user.IsInRole("SuperAdmin"))
+    {
+        hotelId = int.TryParse(request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+            && selectedHotelId > 0
+            ? selectedHotelId
+            : null;
+    }
+    else if (int.TryParse(user.FindFirst("hotel_id")?.Value, out var assignedHotelId))
+    {
+        hotelId = assignedHotelId;
+    }
+
+    var bookings = context.Bookings.AsQueryable();
+    var invoices = context.Invoices.AsQueryable();
+    var rooms = context.Rooms.AsQueryable();
+    var orders = context.Orders.AsQueryable();
+    if (hotelId.HasValue)
+    {
+        bookings = bookings.Where(booking => booking.HotelId == hotelId.Value);
+        invoices = invoices.Where(invoice => invoice.HotelId == hotelId.Value);
+        rooms = rooms.Where(room => room.HotelId == hotelId.Value);
+        orders = orders.Where(order => order.HotelId == hotelId.Value);
+    }
+
+    var activeBookings = await bookings.CountAsync();
+    var revenue = await invoices.SumAsync(i => (decimal?)i.Total) ?? 0m;
+    var totalRooms = await rooms.CountAsync();
+    var pendingRequests = await orders.CountAsync();
 
     var occupancyRate = totalRooms > 0
         ? (int)Math.Min(100, Math.Round((double)activeBookings / totalRooms * 100))
@@ -258,10 +282,32 @@ apiGroup.MapGet("/dashboard/occupancy", async (
     DateTime toDate,
     string? searchRoomNumber,
     AppDbContext context,
-    ClaimsPrincipal user) =>
+    ClaimsPrincipal user,
+    HttpRequest request) =>
 {
-    // Get all rooms
-    var rooms = await context.Rooms.ToListAsync();
+    int? hotelId = null;
+    if (user.IsInRole("SuperAdmin"))
+    {
+        hotelId = int.TryParse(request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+            && selectedHotelId > 0
+            ? selectedHotelId
+            : null;
+    }
+    else if (int.TryParse(user.FindFirst("hotel_id")?.Value, out var assignedHotelId))
+    {
+        hotelId = assignedHotelId;
+    }
+
+    var roomsQuery = context.Rooms.AsQueryable();
+    var reservationRoomsQuery = context.ReservationRooms
+        .Where(r => r.CheckInDate < toDate && r.CheckOutDate > fromDate);
+    if (hotelId.HasValue)
+    {
+        roomsQuery = roomsQuery.Where(room => room.HotelId == hotelId.Value);
+        reservationRoomsQuery = reservationRoomsQuery.Where(room => room.HotelId == hotelId.Value);
+    }
+
+    var rooms = await roomsQuery.ToListAsync();
     
     // Apply search filter if provided
     if (!string.IsNullOrWhiteSpace(searchRoomNumber))
@@ -270,11 +316,8 @@ apiGroup.MapGet("/dashboard/occupancy", async (
     }
 
     // Get all reservations for the date range
-var reservationRooms = await context.ReservationRooms
+var reservationRooms = await reservationRoomsQuery
     .Include(r => r.Booking)
-    .Where(r =>
-        r.CheckInDate < toDate &&
-        r.CheckOutDate > fromDate)
     .ToListAsync();
     // Build the occupancy grid
     var occupancyData = new List<object>();

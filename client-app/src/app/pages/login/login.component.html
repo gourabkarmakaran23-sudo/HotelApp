@@ -1,12 +1,21 @@
 <div class="auth-shell">
   <section class="auth-panel">
     <div class="auth-header">
-      <p class="eyebrow">SMARTLüth Hospitality</p>
+      <p class="eyebrow" *ngIf="brandName">{{ brandName }}</p>
       <h1>Welcome back</h1>
       <p>Login to manage rooms, reservations, invoices, and restaurant orders from one centralized dashboard.</p>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <div class="form-group" *ngIf="hotels.length > 0">
+        <label for="selectedHotelId">Property</label>
+        <select id="selectedHotelId" formControlName="selectedHotelId">
+          <option [ngValue]="null">Use account access</option>
+          <option *ngFor="let hotel of hotels" [ngValue]="hotel.id">{{ hotel.name }}</option>
+        </select>
+      </div>
+      <small class="error-message" *ngIf="propertyError">{{ propertyError }}</small>
+
       <div class="form-group">
         <label for="email">Email address</label>
         <input id="email" type="email" formControlName="email" placeholder="name@example.com" [class.invalid]="form.get('email')?.invalid && form.get('email')?.touched" />

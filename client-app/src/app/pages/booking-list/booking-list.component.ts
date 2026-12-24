@@ -141,6 +141,10 @@ export class BookingListComponent implements OnInit {
      private roomTypeService: RoomTypeService
   ) {}
 
+  get isLegacyBookingScreen(): boolean {
+    return this.router.url.split(/[?#]/, 1)[0] === '/legacy-booking';
+  }
+
   ngOnInit(): void {
     this.setupColumnTogglePanel();
     this.fetchBookingsFromApi(); // Trigger load sequence
