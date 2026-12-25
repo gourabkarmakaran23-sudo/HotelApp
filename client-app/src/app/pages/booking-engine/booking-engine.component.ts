@@ -73,6 +73,7 @@ export class BookingEngineComponent implements OnInit {
   isLookingUpGuest = false;
   private guestLookupRequestId = 0;
   private lastGuestLookupMobile = '';
+  private mobileLookupTimer: ReturnType<typeof setTimeout> | undefined;
   private childExtraBedAgeThreshold = 6;
   private childExtraBedCharge = 300;
 
@@ -951,6 +952,10 @@ export class BookingEngineComponent implements OnInit {
 
   onBillingMobileChange(): void {
     const mobile = this.normalizeMobile(this.form.billingMobile);
+    if (this.mobileLookupTimer) {
+      clearTimeout(this.mobileLookupTimer);
+      this.mobileLookupTimer = undefined;
+    }
     this.guestLookupRequestId++;
     this.isLookingUpGuest = false;
     this.guestVisitCount = 0;
@@ -969,9 +974,21 @@ export class BookingEngineComponent implements OnInit {
     }
 
     this.onCustomerDetailsChange();
+
+    if (mobile.length >= 7) {
+      this.mobileLookupTimer = setTimeout(() => {
+        this.mobileLookupTimer = undefined;
+        this.findGuestByMobile();
+      }, 500);
+    }
   }
 
   findGuestByMobile(): void {
+    if (this.mobileLookupTimer) {
+      clearTimeout(this.mobileLookupTimer);
+      this.mobileLookupTimer = undefined;
+    }
+
     const mobile = this.normalizeMobile(this.form.billingMobile);
     if (mobile.length < 7) return;
 

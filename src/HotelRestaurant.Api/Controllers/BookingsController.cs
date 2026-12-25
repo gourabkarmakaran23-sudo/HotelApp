@@ -34,6 +34,11 @@ namespace HotelRestaurant.Api.Controllers
             _context = context;
         }
 
+        private static string NormalizePhone(string? phone)
+        {
+            return new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        }
+
         #region GetCheckInList 
         [HttpGet("checkin-list")]
         public async Task<IActionResult> GetCheckInList([FromQuery] string? searchTerm)
@@ -99,15 +104,29 @@ namespace HotelRestaurant.Api.Controllers
                 return BadRequest(new { message = "Select a property before searching for a guest." });
 
             var guests = await _unitOfWork.Guests.GetAllQueryable()
-                .Where(g => g.HotelId == hotelId.Value && g.Phone == normalizedMobile)
+                .Where(g => g.HotelId == hotelId.Value)
                 .Include(g => g.Bookings.Where(b =>
                     b.HotelId == hotelId.Value &&
                     (b.Status == BookingStatus.CheckedOut || b.Status == BookingStatus.Completed)))
                     .ThenInclude(b => b.ReservationRooms)
                 .ToListAsync();
 
-            var guest = guests.OrderByDescending(g => g.Id).FirstOrDefault();
-            var visits = guests
+            var matchingGuests = guests
+                .Where(g =>
+                {
+                    var guestMobile = NormalizePhone(g.Phone);
+                    return guestMobile.Length >= 7 &&
+                        (guestMobile == normalizedMobile ||
+                        guestMobile.EndsWith(normalizedMobile, StringComparison.Ordinal) ||
+                        normalizedMobile.EndsWith(guestMobile, StringComparison.Ordinal));
+                })
+                .ToList();
+
+            var guest = matchingGuests
+                .OrderByDescending(g => NormalizePhone(g.Phone) == normalizedMobile)
+                .ThenByDescending(g => g.Id)
+                .FirstOrDefault();
+            var visits = matchingGuests
                 .SelectMany(g => g.Bookings)
                 .OrderByDescending(b => b.BookingDate)
                 .Select(b => new

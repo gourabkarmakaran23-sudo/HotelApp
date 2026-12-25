@@ -294,6 +294,7 @@
             <label>Mobile No. <span class="req">*</span></label>
             <input type="tel" placeholder="Mobile No." [(ngModel)]="form.billingMobile" name="billingMobile"
               (ngModelChange)="onBillingMobileChange()" (blur)="findGuestByMobile()"
+              (keydown.enter)="findGuestByMobile(); $event.preventDefault()"
               [class.input-error]="bookingForm.submitted && !form.billingMobile" maxlength="20" />
             <button type="button" class="lookup-guest-btn" (click)="findGuestByMobile()"
               [disabled]="isLookingUpGuest || !form.billingMobile.trim()">
