@@ -323,6 +323,118 @@ namespace HotelRestaurant.Api.Controllers
 
         #endregion
 
+        [HttpGet("report")]
+        public async Task<IActionResult> GetBookingReport(CancellationToken cancellationToken)
+        {
+            var canViewAllHotels = User.IsInRole("SuperAdmin") &&
+                string.Equals(
+                    User.FindFirst("can_view_all_hotels")?.Value,
+                    "true",
+                    StringComparison.OrdinalIgnoreCase);
+            int? hotelId = null;
+
+            if (canViewAllHotels)
+            {
+                var selectedHotelHeader = Request.Headers["X-Hotel-Id"].FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(selectedHotelHeader))
+                {
+                    if (!int.TryParse(selectedHotelHeader, out var selectedHotelId) || selectedHotelId <= 0)
+                        return BadRequest(new { message = "The selected property is invalid." });
+
+                    hotelId = selectedHotelId;
+                }
+            }
+            else if (int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId)
+                && assignedHotelId > 0)
+            {
+                hotelId = assignedHotelId;
+            }
+            else
+            {
+                return BadRequest(new { message = "Select a property before viewing the booking report." });
+            }
+
+            var bookingsQuery = _context.Bookings
+                .AsNoTracking()
+                .Where(booking => !booking.IsDeleted);
+
+            if (hotelId.HasValue)
+                bookingsQuery = bookingsQuery.Where(booking => booking.HotelId == hotelId.Value);
+
+            if (canViewAllHotels)
+            {
+                var selectedCompanyHeader = Request.Headers["X-Company-Id"].FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(selectedCompanyHeader))
+                {
+                    if (!int.TryParse(selectedCompanyHeader, out var selectedCompanyId) || selectedCompanyId <= 0)
+                        return BadRequest(new { message = "The selected company is invalid." });
+
+                    bookingsQuery = bookingsQuery.Where(booking =>
+                        booking.Hotel != null && booking.Hotel.CompanyId == selectedCompanyId);
+                }
+            }
+
+            var bookings = await bookingsQuery
+                .Include(booking => booking.Hotel)
+                .Include(booking => booking.Guest)
+                .Include(booking => booking.ReservationRooms.Where(room => !room.IsDeleted))
+                    .ThenInclude(room => room.Room)
+                        .ThenInclude(room => room!.RoomTypes)
+                .Include(booking => booking.Invoices.Where(invoice => !invoice.IsDeleted))
+                .OrderByDescending(booking => booking.CreatedAt)
+                .ToListAsync(cancellationToken);
+
+            var reportRows = bookings.Select(booking =>
+            {
+                var rooms = booking.ReservationRooms
+                    .Where(room => room.HotelId == booking.HotelId && !room.IsDeleted)
+                    .OrderBy(room => room.CheckInDate)
+                    .ToArray();
+                var firstRoom = rooms.FirstOrDefault();
+                var lastRoom = rooms.OrderByDescending(room => room.CheckOutDate).FirstOrDefault();
+                var invoice = booking.Invoices
+                    .Where(candidate => candidate.HotelId == booking.HotelId && !candidate.IsDeleted)
+                    .OrderByDescending(candidate => candidate.Id)
+                    .FirstOrDefault();
+
+                return new
+                {
+                    id = booking.Id,
+                    hotelName = booking.Hotel?.Name ?? string.Empty,
+                    bookingNumber = booking.BookingNumber,
+                    bookingDate = booking.BookingDate.ToString("yyyy-MM-dd"),
+                    roomType = string.Join(", ", rooms
+                        .Select(room => room.Room?.RoomTypes?.Name ?? string.Empty)
+                        .Where(name => !string.IsNullOrWhiteSpace(name))
+                        .Distinct()),
+                    roomNumber = string.Join(", ", rooms
+                        .Select(room => room.Room?.RoomNumber ?? string.Empty)
+                        .Where(number => !string.IsNullOrWhiteSpace(number))),
+                    checkInDate = firstRoom?.CheckInDate.ToString("yyyy-MM-dd") ?? string.Empty,
+                    checkOutDate = lastRoom?.CheckOutDate.ToString("yyyy-MM-dd") ?? string.Empty,
+                    paxDetails = string.Join(", ", rooms.Select(room =>
+                        string.IsNullOrWhiteSpace(room.Pax)
+                            ? $"{room.Adults}A + {room.Children}C"
+                            : room.Pax)),
+                    mealPlan = string.Join(", ", rooms
+                        .Select(room => room.MealPlan)
+                        .Where(mealPlan => !string.IsNullOrWhiteSpace(mealPlan))
+                        .Distinct()),
+                    customerName = booking.Guest == null
+                        ? "Unknown Guest"
+                        : $"{booking.Guest.FirstName} {booking.Guest.LastName}".Trim(),
+                    customerPhone = booking.Guest?.Phone ?? string.Empty,
+                    bookingStatus = booking.Status.ToString(),
+                    paymentStatus = invoice?.PaymentStatus.ToString() ?? "Unpaid",
+                    subtotal = invoice?.Subtotal ?? booking.TotalAmount,
+                    gstTax = invoice?.Tax ?? 0m,
+                    totalPayment = invoice?.Total ?? booking.TotalAmount
+                };
+            });
+
+            return Ok(reportRows);
+        }
+
         #region Upcoming CheckIns
 
         [HttpGet("upcoming-checkins")]

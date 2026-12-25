@@ -7,6 +7,9 @@
 
   <div *ngIf="reportTypeKey === 'booking'" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 20px;">
     <h4 style="margin-top:0; margin-bottom: 15px; color: #334155; font-size: 14px; text-transform: uppercase;">🔍 Booking Operational Search Matrix</h4>
+    <p *ngIf="isConsolidatedBookingReport" role="status" style="color:#475569; font-size:13px;">
+      Showing bookings across all properties in your current access scope.
+    </p>
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; align-items: flex-end;">
       <div><label style="display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">Booking Status</label><input type="text" [(ngModel)]="filterBookingStatus" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:4px;"></div>
       <div><label style="display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">Payment Status</label><input type="text" [(ngModel)]="filterPaymentStatus" style="width:100%; padding:6px 10px; border:1px solid #cbd5e1; border-radius:4px;"></div>
@@ -24,6 +27,12 @@
       <button (click)="resetFilters()" style="background:#ef4444; color:white; padding:7px 20px; border:none; border-radius:4px; cursor:pointer; font-weight:600;">Reset</button>
     </div>
   </div>
+  <p *ngIf="reportTypeKey === 'booking' && bookingReportLoading" role="status" aria-live="polite">
+    Loading booking report…
+  </p>
+  <p *ngIf="reportTypeKey === 'booking' && bookingReportError" role="alert" style="color:#b91c1c;">
+    {{ bookingReportError }}
+  </p>
 
   <!-- <div *ngIf="reportTypeKey === 'meal' || reportTypeKey === 'meal_alt'" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 20px;">
     <h4 style="margin-top:0; margin-bottom: 15px; color: #334155; font-size: 14px; text-transform: uppercase;">🍳 Meal Audit Filtering Matrix</h4>

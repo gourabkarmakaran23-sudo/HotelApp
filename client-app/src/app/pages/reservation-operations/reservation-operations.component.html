@@ -18,7 +18,7 @@
     <span>Loading {{ screen === 'release-room' ? 'rooms' : 'bookings' }}…</span>
   </div>
 
-  <ng-container *ngIf="!loading && screen === 'cancel'">
+  <ng-container *ngIf="!loading && !requiresPropertySelection && screen === 'cancel'">
     <div class="table-wrap">
       <table>
         <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Stay</th><th>Status</th><th></th></tr></thead>
@@ -40,7 +40,7 @@
     </div>
   </ng-container>
 
-  <ng-container *ngIf="!loading && screen === 'extended-checkout'">
+  <ng-container *ngIf="!loading && !requiresPropertySelection && screen === 'extended-checkout'">
     <div class="table-wrap">
       <table>
         <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th>Current checkout</th><th>Status</th><th></th></tr></thead>
@@ -68,7 +68,7 @@
     </form>
   </ng-container>
 
-  <ng-container *ngIf="!loading && screen === 'due-transfer'">
+  <ng-container *ngIf="!loading && !requiresPropertySelection && screen === 'due-transfer'">
     <form class="action-card transfer-card" (ngSubmit)="transferDue()">
       <h2>Move an outstanding balance between bookings</h2>
       <div class="form-grid">
@@ -130,7 +130,7 @@
     </div>
   </ng-container>
 
-  <ng-container *ngIf="!loading && screen === 'release-room'">
+  <ng-container *ngIf="!loading && !requiresPropertySelection && screen === 'release-room'">
     <div class="table-wrap">
       <table>
         <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Status</th><th></th></tr></thead>

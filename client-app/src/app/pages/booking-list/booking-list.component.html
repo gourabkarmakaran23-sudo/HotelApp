@@ -16,12 +16,18 @@
         <span class="tag"><b>FJV</b> Family Junior Non View</span>
       </div>
     </div>
-    <button class="btn-room-booking" (click)="openNewBooking()">
+    <button class="btn-room-booking" (click)="openNewBooking()" [disabled]="requiresPropertySelection">
       <span class="material-icons">add</span>
       Room Booking
     </button>
   </div>
 
+  <p class="property-selection-notice" role="alert" *ngIf="requiresPropertySelection">
+    {{ propertySelectionMessage }}
+  </p>
+  <p class="booking-load-error" role="alert" *ngIf="loadError">{{ loadError }}</p>
+
+  <ng-container *ngIf="!requiresPropertySelection">
   <!-- Filters -->
   <div class="filters-card">
     <div class="filter-row">
@@ -142,4 +148,5 @@
   style="width: 100%; height: 100%;">
 </ag-grid-angular>
 </div>
+</ng-container>
 </div>

@@ -1,13 +1,37 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgGridAngular } from 'ag-grid-angular';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community';
+import { HttpClient } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 
 import { ModuleRegistry } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
+import { apiBaseUrl } from '../../../core/api-config';
+import { AuthService } from '../../../services/auth.service';
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
+
+interface BookingReportRow {
+  id: number;
+  hotelName: string;
+  bookingNumber: string;
+  bookingDate: string;
+  roomType: string;
+  roomNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  paxDetails: string;
+  mealPlan: string;
+  customerName: string;
+  customerPhone: string;
+  bookingStatus: string;
+  paymentStatus: string;
+  subtotal: number;
+  gstTax: number;
+  totalPayment: number;
+}
 
 @Component({
     selector: 'app-report-engine',
@@ -15,11 +39,16 @@ ModuleRegistry.registerModules([ClientSideRowModelModule]);
     templateUrl: './report-engine.component.html',
     styleUrls: ['./report-engine.component.scss']
 })
-export class ReportEngineComponent implements OnInit {
+export class ReportEngineComponent implements OnInit, OnDestroy {
   reportTypeKey: string = 'booking';
   reportTitle: string = 'Booking Report';
   private gridApi!: GridApi;
+  private routeSubscription?: Subscription;
+  private bookingReportSubscription?: Subscription;
   showVisibilityMenu: boolean = false;
+  bookingReportLoading = false;
+  bookingReportError = '';
+  private readonly bookingsReportUrl = `${apiBaseUrl}/bookings/report`;
 
   columnDefs: ColDef[] = [];
   defaultColDef: ColDef = {
@@ -233,22 +262,38 @@ export class ReportEngineComponent implements OnInit {
   // Unique customers for drop-down filter metrics
   transactionCustomersList: string[] = ['Rahul Sharma', 'Amit Patel', 'Vertex Corp', 'Vikram Malhotra'];
 
-  constructor(private readonly route: ActivatedRoute) {}
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly http: HttpClient,
+    private readonly authService: AuthService
+  ) {}
 
   ngOnInit(): void {
-    this.route.params.subscribe(params => {
+    this.routeSubscription = this.route.params.subscribe(params => {
       this.reportTypeKey = params['reportType'] || 'booking';
       this.initializeReportType();
     });
   }
 
+  ngOnDestroy(): void {
+    this.routeSubscription?.unsubscribe();
+    this.bookingReportSubscription?.unsubscribe();
+  }
+
+  get isConsolidatedBookingReport(): boolean {
+    return this.authService.hasRole('SuperAdmin') && !this.authService.getActiveHotelId();
+  }
+
   initializeReportType(): void {
+    this.bookingReportSubscription?.unsubscribe();
+    this.bookingReportLoading = false;
+    this.bookingReportError = '';
     this.resetFilters();
 
     if (this.reportTypeKey === 'booking') {
       this.reportTitle = 'Booking Report';
       this.setupBookingGridColumns();
-      this.loadBookingMockRecords();
+      this.loadBookingReport();
     } 
     else if (this.reportTypeKey === 'meal' || this.reportTypeKey === 'meal_alt') {
       this.reportTitle = 'Meal Details Report';
@@ -412,17 +457,20 @@ export class ReportEngineComponent implements OnInit {
     this.columnDefs = [
       { headerName: 'Action', field: 'action', width: 90, pinned: 'left', cellRenderer: () => `<button style="background: #3182ce; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight:600; cursor:pointer;">View</button>` },
       { headerName: 'SL', valueGetter: 'node.rowIndex + 1', width: 65, pinned: 'left' },
+      { headerName: 'Property', field: 'hotelName', width: 160 },
       { headerName: 'Booking Number', field: 'bookingNumber', width: 140 },
       { headerName: 'Booking Date', field: 'bookingDate', width: 120 },
+      { headerName: 'Guest', field: 'customerName', width: 170 },
+      { headerName: 'Phone', field: 'customerPhone', width: 130 },
       { headerName: 'Room Type', field: 'roomType', width: 130 },
       { headerName: 'Room Number', field: 'roomNumber', width: 120 },
       { headerName: 'Check In', field: 'checkInDate', width: 110 },
       { headerName: 'Check Out', field: 'checkOutDate', width: 110 },
       { headerName: 'Pax', field: 'paxDetails', width: 80 },
       { headerName: 'Meal Plan', field: 'mealPlan', width: 130 },
-      { headerName: 'Room Rate', field: 'roomRate', width: 110, valueFormatter: p => '₹' + p.value },
-      { headerName: 'Meal Plan Amount', field: 'mealPlanAmount', width: 140, valueFormatter: p => '₹' + p.value },
-      { headerName: 'Total Room Rent', field: 'totalRoomRent', width: 140, valueFormatter: p => '₹' + p.value },
+      { headerName: 'Booking Status', field: 'bookingStatus', width: 130 },
+      { headerName: 'Payment Status', field: 'paymentStatus', width: 130 },
+      { headerName: 'Subtotal', field: 'subtotal', width: 120, valueFormatter: p => '₹' + p.value },
       { headerName: 'GST', field: 'gstTax', width: 100, valueFormatter: p => '₹' + p.value },
       { headerName: 'Total Payment', field: 'totalPayment', width: 130, valueFormatter: p => '₹' + p.value }
     ];
@@ -1084,9 +1132,31 @@ setupCancelledDetailedColumns(): void {
     ];
   }
 
-  loadBookingMockRecords(): void {
-    this.rowData = [{ bookingNumber: 'BK-2026-0811', bookingDate: '2026-07-01', roomType: 'Deluxe Suite', roomNumber: 'A-204', checkInDate: '2026-07-04', checkOutDate: '2026-07-07', paxDetails: '2A + 1C', mealPlan: 'Room with Breakfast', roomRate: 4500, mealPlanAmount: 600, totalRoomRent: 13500, gstTax: 2430, totalPayment: 16530, customerName: 'Rahul Sharma', bookingStatus: 'Confirmed', paymentStatus: 'Paid' }];
-    this.filteredRowData = [...this.rowData];
+  loadBookingReport(): void {
+    this.bookingReportLoading = true;
+    this.bookingReportError = '';
+    this.rowData = [];
+    this.filteredRowData = [];
+    this.refreshGridOptionsApi();
+
+    this.bookingReportSubscription = this.http.get<BookingReportRow[]>(this.bookingsReportUrl).subscribe({
+      next: rows => {
+        this.rowData = rows;
+        this.applyBookingReportFilters();
+        this.bookingReportLoading = false;
+      },
+      error: error => {
+        console.error('Failed to load the booking report:', error);
+        this.rowData = [];
+        this.filteredRowData = [];
+        this.bookingReportLoading = false;
+        this.bookingReportError = error.status === 404
+          ? 'The running .NET API does not have the booking-report endpoint yet. Restart the API and try again.'
+          : error.error?.message
+            ?? 'Could not load the booking report. Check the API connection and try again.';
+        this.refreshGridOptionsApi();
+      }
+    });
   }
   loadMealMockRecords(): void {
     this.rowData = [{ bookingNumber: 'BK-2026-0912', bookingDate: '2026-07-02', roomType: 'Executive Suite', roomNumber: 'B-301', checkInDate: '2026-07-05', checkOutDate: '2026-07-08', paxDetails: '2 Adults', mealPlan: 'Room with Breakfast', mealPlanAmount: 500, totalRoomRent: 12000, gstTax: 2160, totalPayment: 14660 }];
@@ -1137,11 +1207,7 @@ setupCancelledDetailedColumns(): void {
 
   executeFilterSearch(): void {
     if (this.reportTypeKey === 'booking') {
-      this.filteredRowData = this.rowData.filter(item => {
-        if (this.filterBookingStatus && item.bookingStatus !== this.filterBookingStatus) return false;
-        if (this.filterPaymentStatus && item.paymentStatus !== this.filterPaymentStatus) return false;
-        return true;
-      });
+      this.applyBookingReportFilters();
     } 
     else if (this.reportTypeKey === 'meal' || this.reportTypeKey === 'meal_alt') {
       this.filteredRowData = this.rowData.filter(item => {
@@ -1226,6 +1292,24 @@ setupCancelledDetailedColumns(): void {
       });
     }
 
+    this.refreshGridOptionsApi();
+  }
+
+  private applyBookingReportFilters(): void {
+    const matchesText = (value: unknown, filter: string) =>
+      !filter.trim() || String(value ?? '').toLowerCase().includes(filter.trim().toLowerCase());
+
+    this.filteredRowData = this.rowData.filter((item: BookingReportRow) =>
+      matchesText(item.bookingStatus, this.filterBookingStatus) &&
+      matchesText(item.paymentStatus, this.filterPaymentStatus) &&
+      (!this.filterCheckIn || item.checkInDate.startsWith(this.filterCheckIn)) &&
+      (!this.filterCheckOut || item.checkOutDate.startsWith(this.filterCheckOut)) &&
+      matchesText(item.customerName, this.filterCustomerName) &&
+      matchesText(item.customerPhone, this.filterCustomerPhone) &&
+      matchesText(item.customerName, this.filterGuestName) &&
+      matchesText(item.customerPhone, this.filterGuestPhone) &&
+      matchesText(item.bookingNumber, this.filterRefBookingNo) &&
+      matchesText(item.totalPayment, this.filterBookingAmount));
     this.refreshGridOptionsApi();
   }
 

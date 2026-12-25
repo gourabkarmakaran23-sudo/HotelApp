@@ -15,6 +15,7 @@ import {
 } from 'ag-grid-community';
 import { RoomTypeService } from '../../services/room-type.service';
 import { apiBaseUrl } from '../../core/api-config';
+import { AuthService } from '../../services/auth.service';
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
 export interface Booking {
@@ -54,6 +55,7 @@ export class BookingListComponent implements OnInit {
   roomTypes: any[] = [];
   allData: Booking[] = [];
   rowData: Booking[] = [];
+  loadError = '';
   filteredRowCount: number = 0;
   pageSize = 10;
   showColPanel = false;
@@ -138,8 +140,17 @@ export class BookingListComponent implements OnInit {
   toggleableColumns: ToggleableColumn[] = [];
 
   constructor(private router: Router, private http: HttpClient,
+     private readonly authService: AuthService,
      private roomTypeService: RoomTypeService
   ) {}
+
+  get requiresPropertySelection(): boolean {
+    return this.authService.hasRole('SuperAdmin') && !this.authService.getActiveHotelId();
+  }
+
+  get propertySelectionMessage(): string {
+    return 'Choose a specific property in the header to manage bookings. All Hotels is intended for consolidated reporting.';
+  }
 
   get isLegacyBookingScreen(): boolean {
     return this.router.url.split(/[?#]/, 1)[0] === '/legacy-booking';
@@ -147,6 +158,7 @@ export class BookingListComponent implements OnInit {
 
   ngOnInit(): void {
     this.setupColumnTogglePanel();
+    if (this.requiresPropertySelection) return;
     this.fetchBookingsFromApi(); // Trigger load sequence
      this.loadRoomTypes();
   }
@@ -238,6 +250,9 @@ export class BookingListComponent implements OnInit {
 
 fetchBookingsFromApi(): void {
 
+  if (this.requiresPropertySelection) return;
+  this.loadError = '';
+
   this.http.get<any>(this.apiUrl).subscribe({
 
     next: (response) => {
@@ -255,11 +270,10 @@ fetchBookingsFromApi(): void {
 
     error: (err) => {
 
-      console.error('Failed fetching data from database:', err);
+      console.error('Failed loading bookings from the API:', err);
 
-      alert(
-        'Could not pull real reservations. Verify your local database engine is running.'
-      );
+      this.loadError = err.error?.message
+        ?? 'Could not load bookings. Check that the API and PostgreSQL database are available.';
 
     }
 

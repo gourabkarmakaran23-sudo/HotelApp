@@ -213,11 +213,22 @@ export class BookingEngineComponent implements OnInit {
     this.updateCharges(0);
     this.calculateGrandTotal();
   }
+
+  get requiresPropertySelection(): boolean {
+    return this.authService.hasRole('SuperAdmin') && !this.authService.getActiveHotelId();
+  }
+
+  get propertySelectionMessage(): string {
+    return 'Choose a specific property in the header to manage bookings. All Hotels is intended for consolidated reporting.';
+  }
+
   ngOnInit(): void {
-    this.loadRoomTypes();
-    this.loadPaymentMethods();
-    this.loadBookingEngineOptions();
-    this.loadHotelBookingSettings();
+    if (!this.requiresPropertySelection) {
+      this.loadRoomTypes();
+      this.loadPaymentMethods();
+      this.loadBookingEngineOptions();
+      this.loadHotelBookingSettings();
+    }
    
     // const id = this.route.snapshot.paramMap.get('id');
 
@@ -236,7 +247,7 @@ export class BookingEngineComponent implements OnInit {
 
     const mode = params['mode'];
 
-    if (id && mode === 'edit') {
+    if (id && mode === 'edit' && !this.requiresPropertySelection) {
 
       this.loadBookingForEdit(id);
     }
@@ -542,6 +553,11 @@ export class BookingEngineComponent implements OnInit {
 
   // ── Save ──────────────────────────────────────────────────────────────────
   saveBooking(): void {
+    if (this.requiresPropertySelection) {
+      this.alertService.error(this.propertySelectionMessage);
+      return;
+    }
+
     // Step 1: Run all validations first — stop if any fail
     if (!this.validateForm()) return;
 

@@ -21,6 +21,7 @@ public sealed class BookingAuthorizationTests : IClassFixture<ApiFactory>
 
     [Theory]
     [InlineData("GET", "/api/bookings")]
+    [InlineData("GET", "/api/bookings/report")]
     [InlineData("GET", "/api/room")]
     [InlineData("GET", "/api/payments/booking/1")]
     [InlineData("GET", "/api/otherpayment")]
@@ -60,6 +61,7 @@ public sealed class BookingAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("GET", "/api/payments/booking/1")]
     [InlineData("GET", "/api/otherpayment")]
     [InlineData("GET", "/api/bookings")]
+    [InlineData("GET", "/api/bookings/report")]
     [InlineData("GET", "/api/bookings/checkin-list")]
     [InlineData("GET", "/api/bookings/upcoming-checkins")]
     [InlineData("GET", "/api/bookings/1")]
@@ -103,6 +105,7 @@ public sealed class BookingAuthorizationTests : IClassFixture<ApiFactory>
 
     [Theory]
     [InlineData("GET", "/api/bookings/operations?screen=cancel")]
+    [InlineData("GET", "/api/bookings/report")]
     [InlineData("GET", "/api/payments/booking/1")]
     [InlineData("GET", "/api/otherpayment")]
     public async Task Superadmin_without_cross_property_claim_cannot_select_a_hotel(string method, string path)
@@ -178,6 +181,52 @@ public sealed class BookingAuthorizationTests : IClassFixture<ApiFactory>
             .ToArray();
 
         Assert.Equal(expectedIds, actualIds);
+    }
+
+    [Fact]
+    public async Task Superadmin_booking_report_respects_all_company_and_hotel_scopes()
+    {
+        await _factory.ResetDatabaseAsync(context =>
+        {
+            context.Companies.AddRange(
+                new Company { Id = 1, Name = "Company One" },
+                new Company { Id = 2, Name = "Company Two" });
+            context.Hotels.AddRange(
+                new HotelRestaurant.Core.Entities.Hotel { Id = 7, CompanyId = 1, Name = "Hotel Seven" },
+                new HotelRestaurant.Core.Entities.Hotel { Id = 8, CompanyId = 1, Name = "Hotel Eight" },
+                new HotelRestaurant.Core.Entities.Hotel { Id = 9, CompanyId = 2, Name = "Hotel Nine" });
+            context.Bookings.AddRange(
+                CreateBooking(100, 7, BookingStatus.Confirmed),
+                CreateBooking(101, 8, BookingStatus.CheckedIn),
+                CreateBooking(102, 9, BookingStatus.Cancelled));
+            context.Guests.AddRange(
+                CreateGuest(100, 7),
+                CreateGuest(101, 8),
+                CreateGuest(102, 9));
+        });
+
+        using var allHotels = await GetBookingReportAsync();
+        Assert.Equal(3, allHotels.RootElement.GetArrayLength());
+        Assert.Equal(
+            new[] { "Hotel Eight", "Hotel Nine", "Hotel Seven" },
+            allHotels.RootElement.EnumerateArray()
+                .Select(row => row.GetProperty("hotelName").GetString())
+                .OrderBy(name => name)
+                .ToArray());
+
+        using var selectedCompany = await GetBookingReportAsync(companyId: "1");
+        Assert.Equal(2, selectedCompany.RootElement.GetArrayLength());
+        Assert.All(
+            selectedCompany.RootElement.EnumerateArray(),
+            row => Assert.Contains("Hotel ", row.GetProperty("hotelName").GetString()));
+        Assert.DoesNotContain(
+            selectedCompany.RootElement.EnumerateArray(),
+            row => row.GetProperty("hotelName").GetString() == "Hotel Nine");
+
+        using var selectedHotel = await GetBookingReportAsync(companyId: "1", hotelId: "8");
+        var selectedHotelRow = Assert.Single(selectedHotel.RootElement.EnumerateArray());
+        Assert.Equal(101, selectedHotelRow.GetProperty("id").GetInt32());
+        Assert.Equal("Hotel Eight", selectedHotelRow.GetProperty("hotelName").GetString());
     }
 
     [Fact]
@@ -390,6 +439,19 @@ public sealed class BookingAuthorizationTests : IClassFixture<ApiFactory>
         HotelId = hotelId,
         FirstName = $"Guest{id}"
     };
+
+    private async Task<JsonDocument> GetBookingReportAsync(string? companyId = null, string? hotelId = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/bookings/report");
+        request.Headers.Add("X-Test-Role", "SuperAdmin");
+        request.Headers.Add("X-Test-Can-View-All-Hotels", "true");
+        if (companyId is not null) request.Headers.Add("X-Company-Id", companyId);
+        if (hotelId is not null) request.Headers.Add("X-Hotel-Id", hotelId);
+
+        using var response = await _client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+    }
 
     [Fact]
     public async Task Payment_creation_requires_a_selected_hotel()

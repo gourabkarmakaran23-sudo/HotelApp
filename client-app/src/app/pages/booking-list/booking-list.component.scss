@@ -26,6 +26,17 @@ $row-hover:     #eef2ff;
   font-family: 'DM Sans', sans-serif;
 }
 
+.property-selection-notice,
+.booking-load-error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f2cf76;
+  border-radius: 8px;
+  background: #fff8e5;
+  color: #754c00;
+  font-size: 14px;
+}
+
 // ─── Title Bar ───────────────────────────────────────────────────────────────
 .page-title-bar {
   display: flex;

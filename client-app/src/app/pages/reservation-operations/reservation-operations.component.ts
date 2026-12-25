@@ -110,6 +110,10 @@ export class ReservationOperationsComponent implements OnInit, OnDestroy {
     return this.authService.hasRole('SuperAdmin') && !this.authService.getActiveHotelId();
   }
 
+  get propertySelectionMessage(): string {
+    return 'Choose a specific property in the header to manage bookings. All Hotels is intended for consolidated reporting.';
+  }
+
   ngOnInit(): void {
     this.routeSubscription = this.route.data.subscribe(data => {
       const screen = data['screen'] as OperationScreen | undefined;
@@ -139,10 +143,14 @@ export class ReservationOperationsComponent implements OnInit, OnDestroy {
   }
 
   loadBookings(): void {
+    if (this.requiresPropertySelection) {
+      this.error = this.propertySelectionMessage;
+      this.loading = false;
+      return;
+    }
+
     this.loading = true;
-    this.error = this.requiresPropertySelection
-      ? 'Select one property in the header to perform reservation operations.'
-      : '';
+    this.error = '';
     this.requestSubscription = this.http.get<BookingRow[]>(`${this.bookingsUrl}/operations`, {
       params: { screen: this.screen }
     }).pipe(
@@ -162,10 +170,14 @@ export class ReservationOperationsComponent implements OnInit, OnDestroy {
   }
 
   loadRooms(): void {
+    if (this.requiresPropertySelection) {
+      this.error = this.propertySelectionMessage;
+      this.loading = false;
+      return;
+    }
+
     this.loading = true;
-    this.error = this.requiresPropertySelection
-      ? 'Select one property in the header to perform reservation operations.'
-      : '';
+    this.error = '';
     this.requestSubscription = this.http.get<{ items?: RoomRow[] } | RoomRow[]>(`${this.roomsUrl}?pageNumber=1&pageSize=500`).pipe(
       timeout({ first: 15000 })
     ).subscribe({
