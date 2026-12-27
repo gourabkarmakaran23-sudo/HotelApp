@@ -20,6 +20,14 @@ export class BookingService {
     const params = new HttpParams().set('mobile', mobile.trim());
     return this.http.get<any>(`${this.baseUrl}/guest-by-mobile`, { params });
   }
+  searchGuests(search: { mobile?: string; firstName?: string; lastName?: string; email?: string }): Observable<any[]> {
+    let params = new HttpParams();
+    if (search.mobile?.trim()) params = params.set('mobile', search.mobile.trim());
+    if (search.firstName?.trim()) params = params.set('firstName', search.firstName.trim());
+    if (search.lastName?.trim()) params = params.set('lastName', search.lastName.trim());
+    if (search.email?.trim()) params = params.set('email', search.email.trim());
+    return this.http.get<any[]>(`${this.baseUrl}/search-guests`, { params });
+  }
    getCheckInList(): Observable<any> {
     return this.http.get(`${this.baseUrl}/checkin-list`);
   }

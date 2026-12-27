@@ -294,11 +294,10 @@
             <label>Mobile No. <span class="req">*</span></label>
             <input type="tel" placeholder="Mobile No." [(ngModel)]="form.billingMobile" name="billingMobile"
               (ngModelChange)="onBillingMobileChange()" (blur)="findGuestByMobile()"
-              (keydown.enter)="findGuestByMobile(); $event.preventDefault()"
+              (keydown.tab)="findGuestByMobile()"
               [class.input-error]="bookingForm.submitted && !form.billingMobile" maxlength="20" />
-            <button type="button" class="lookup-guest-btn" (click)="findGuestByMobile()"
-              [disabled]="isLookingUpGuest || !form.billingMobile.trim()">
-              {{ isLookingUpGuest ? 'Searching…' : 'Find guest' }}
+            <button type="button" class="lookup-guest-btn" (click)="openCustomerSearch()">
+              Search Customer
             </button>
           </div>
 
@@ -483,6 +482,78 @@
     </div>
 
   </form>
+
+  <div class="customer-search-overlay" *ngIf="showCustomerSearchModal"
+    (click)="closeCustomerSearch()" (keydown.escape)="closeCustomerSearch()">
+    <section class="customer-search-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-search-title"
+      (click)="$event.stopPropagation()">
+      <header class="customer-search-header">
+        <h2 id="customer-search-title">Customer Search</h2>
+        <button type="button" class="customer-search-close" aria-label="Close customer search"
+          (click)="closeCustomerSearch()">×</button>
+      </header>
+
+      <div class="customer-search-fields">
+        <div class="form-group">
+          <label>Mobile No.</label>
+          <input type="tel" [(ngModel)]="customerSearch.mobile" name="customerSearchMobile" placeholder="Mobile No." />
+        </div>
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" [(ngModel)]="customerSearch.firstName" name="customerSearchFirstName" placeholder="First Name" />
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" [(ngModel)]="customerSearch.lastName" name="customerSearchLastName" placeholder="Last Name" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="customerSearch.email" name="customerSearchEmail" placeholder="Email" />
+        </div>
+      </div>
+
+      <div class="customer-search-actions">
+        <button type="button" class="primary-btn" (click)="searchCustomers()" [disabled]="isSearchingCustomers">
+          {{ isSearchingCustomers ? 'Searching…' : 'Search' }}
+        </button>
+      </div>
+
+      <div class="customer-search-table-wrap" *ngIf="customerSearchResults.length > 0">
+        <table class="customer-search-table">
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Title</th>
+              <th>First Name</th>
+              <th>Last Name</th>
+              <th>Mobile No.</th>
+              <th>Address</th>
+              <th>Email</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let customer of customerSearchResults">
+              <td><button type="button" class="use-customer-btn" (click)="useCustomer(customer)">Use</button></td>
+              <td>{{ customer.title }}</td>
+              <td>{{ customer.firstName }}</td>
+              <td>{{ customer.lastName }}</td>
+              <td>{{ customer.mobile }}</td>
+              <td>{{ customer.address }}</td>
+              <td>{{ customer.email }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="customer-search-empty" *ngIf="!isSearchingCustomers && customerSearchResults.length === 0">
+        Enter search details and select Search.
+      </p>
+
+      <footer class="customer-search-footer">
+        <button type="button" class="secondary-btn" (click)="closeCustomerSearch()">Close</button>
+      </footer>
+    </section>
+  </div>
 
   <div class="guest-history-overlay" *ngIf="showGuestHistoryModal"
     (click)="closeGuestHistoryModal()" (keydown.escape)="closeGuestHistoryModal()">
