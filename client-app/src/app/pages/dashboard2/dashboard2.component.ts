@@ -38,6 +38,7 @@ export class Dashboard2Component implements OnInit, OnDestroy {
   isContextMenuVisible: boolean = false;
   contextMenuPos = { x: 0, y: 0 };
   selectedContextRoom: HotelRoom | null = null;
+  selectedDate: string = new Date().toISOString().slice(0, 10);
 
   // Fallback / Initial Sample Rooms Matrix Data
   defaultRoomsList: HotelRoom[] = [
@@ -76,7 +77,14 @@ export class Dashboard2Component implements OnInit, OnDestroy {
     expectedArrival: 7,
     expectedDeparture: 0,
     todaysCheckedIn: 12,
-    inHouseGuests: 39
+    inHouseGuests: 39,
+    maintenanceRooms: 1,
+    checkedOutRooms: 0,
+    dueOutRooms: 1,
+    walkInGuests: 0,
+    noShowGuests: 0,
+    cancelledRooms: 0,
+    stayOverGuests: 5
   };
 
   constructor(
@@ -121,14 +129,45 @@ export class Dashboard2Component implements OnInit, OnDestroy {
   // Right-Click Context Menu Trigger
   onRoomRightClick(event: MouseEvent, room: HotelRoom): void {
     event.preventDefault();
+    event.stopPropagation();
     this.selectedContextRoom = room;
-    this.contextMenuPos = { x: event.clientX, y: event.clientY };
+    const card = event.currentTarget as HTMLElement;
+    const rect = card.getBoundingClientRect();
+    this.contextMenuPos = this.getAnchoredMenuPosition(rect, true);
     this.isContextMenuVisible = true;
   }
 
   @HostListener('document:click')
   closeContextMenu(): void {
     this.isContextMenuVisible = false;
+  }
+
+  @HostListener('window:resize')
+  @HostListener('window:scroll')
+  closeContextMenuOnViewportChange(): void {
+    this.isContextMenuVisible = false;
+  }
+
+  private getAnchoredMenuPosition(rect: DOMRect, fromRoomCard: boolean): { x: number; y: number } {
+    const menuWidth = 210;
+    const menuHeight = 390;
+    const gap = 8;
+    let x = fromRoomCard ? rect.right + gap : rect.right - menuWidth;
+    let y = fromRoomCard ? rect.top : rect.bottom + gap;
+
+    if (x + menuWidth > window.innerWidth - 8) {
+      x = rect.left - menuWidth - gap;
+    }
+    if (x < 8) {
+      x = 8;
+    }
+    if (y + menuHeight > window.innerHeight - 8) {
+      y = window.innerHeight - menuHeight - 8;
+    }
+    if (y < 8) {
+      y = 8;
+    }
+    return { x, y };
   }
 
   // Context Menu Action Handlers
@@ -229,10 +268,7 @@ export class Dashboard2Component implements OnInit, OnDestroy {
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
     
-    this.contextMenuPos = {
-      x: rect.left - 130, // Offsets menu so it opens nicely below/left of the dots
-      y: rect.bottom + 6
-    };
+    this.contextMenuPos = this.getAnchoredMenuPosition(rect, false);
     
     this.isContextMenuVisible = true;
   }

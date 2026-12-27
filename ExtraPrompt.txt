@@ -15,6 +15,16 @@ Next reports. Understood.
 
 ==================================================================================================
 
+Stay-Over Dashboard should look like this and right Clik should stay in the position 
+of that partiular box not in other box or other. And also add guest also look like
+this with photo upload and identity upload and all. Can you please look into it?
 
-   ,
+
+Booking Link, Checking List, Checkout List should 
+stay when click on actiin From 
+partiular box not in other box or other. And also add guest also look like this
+Booking filter look like this and some other sreen i give here
+
+
+
 

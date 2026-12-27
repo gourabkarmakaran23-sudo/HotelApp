@@ -60,6 +60,7 @@ export class BookingListComponent implements OnInit {
   pageSize = 10;
   showColPanel = false;
   quickFilter = '';
+  showBookingFilter = false;
 
   filters = {
     checkInFrom: '',
