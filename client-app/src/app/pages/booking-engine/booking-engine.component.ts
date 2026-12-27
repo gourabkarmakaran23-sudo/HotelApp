@@ -70,7 +70,16 @@ export class BookingEngineComponent implements OnInit {
   guestVisits: any[] = [];
   guestFound = false;
   showGuestHistoryModal = false;
+  showCustomerSearchModal = false;
   isLookingUpGuest = false;
+  isSearchingCustomers = false;
+  customerSearchResults: any[] = [];
+  customerSearch = {
+    mobile: '',
+    firstName: '',
+    lastName: '',
+    email: ''
+  };
   private guestLookupRequestId = 0;
   private lastGuestLookupMobile = '';
   private childExtraBedAgeThreshold = 6;
@@ -987,7 +996,7 @@ export class BookingEngineComponent implements OnInit {
           this.guestVisitCount = 0;
           this.guestVisits = [];
           this.guestFound = false;
-          this.showGuestHistoryModal = true;
+          this.showGuestHistoryModal = false;
           this.lastGuestLookupMobile = '';
           return;
         }
@@ -1028,6 +1037,54 @@ export class BookingEngineComponent implements OnInit {
 
   private normalizeMobile(mobile: string): string {
     return (mobile || '').replace(/\D/g, '');
+  }
+
+  openCustomerSearch(): void {
+    this.customerSearch = {
+      mobile: this.normalizeMobile(this.form.billingMobile),
+      firstName: this.form.billingFirstName,
+      lastName: this.form.billingLastName,
+      email: this.form.email
+    };
+    this.customerSearchResults = [];
+    this.showCustomerSearchModal = true;
+  }
+
+  closeCustomerSearch(): void {
+    this.showCustomerSearchModal = false;
+  }
+
+  searchCustomers(): void {
+    this.isSearchingCustomers = true;
+    this.bookingService.searchGuests(this.customerSearch).subscribe({
+      next: (customers) => {
+        this.customerSearchResults = customers || [];
+        this.isSearchingCustomers = false;
+      },
+      error: (error) => {
+        this.isSearchingCustomers = false;
+        console.error('Failed to search customers:', error);
+        this.alertService.error(error.error?.message || 'Could not search customers. Please try again.');
+      }
+    });
+  }
+
+  useCustomer(customer: any): void {
+    this.form.billingTitle = customer.title || '';
+    this.form.billingFirstName = customer.firstName || '';
+    this.form.billingLastName = customer.lastName || '';
+    this.form.billingMobile = customer.mobile || '';
+    this.form.billingAddress = customer.address || '';
+    this.form.email = customer.email || '';
+    this.form.gstin = customer.gstin || '';
+    this.form.nationality = customer.nationality || 'Indian';
+    this.guestVisitCount = customer.visitCount || 0;
+    this.guestVisits = customer.visits || [];
+    this.guestFound = true;
+    this.lastGuestLookupMobile = this.normalizeMobile(customer.mobile || '');
+    this.showCustomerSearchModal = false;
+    this.showGuestHistoryModal = true;
+    this.onCustomerDetailsChange();
   }
 
   private copyCustomerToPrimaryGuest(): void {

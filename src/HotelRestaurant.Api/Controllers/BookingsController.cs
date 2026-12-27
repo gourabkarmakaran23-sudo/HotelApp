@@ -34,6 +34,11 @@ namespace HotelRestaurant.Api.Controllers
             _context = context;
         }
 
+        private static string NormalizePhone(string? phone)
+        {
+            return new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        }
+
         #region GetCheckInList 
         [HttpGet("checkin-list")]
         public async Task<IActionResult> GetCheckInList([FromQuery] string? searchTerm)
@@ -69,6 +74,95 @@ namespace HotelRestaurant.Api.Controllers
         }
 
         [Authorize]
+        [HttpGet("search-guests")]
+        public async Task<IActionResult> SearchGuests(
+            [FromQuery] string? mobile,
+            [FromQuery] string? firstName,
+            [FromQuery] string? lastName,
+            [FromQuery] string? email)
+        {
+            if (User.IsInRole("SuperAdmin") &&
+                string.Equals(User.FindFirst("can_view_all_hotels")?.Value, "true", StringComparison.OrdinalIgnoreCase) &&
+                (!int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var requiredHotelId) || requiredHotelId <= 0))
+            {
+                return BadRequest(new { message = "Select a property before searching for customers." });
+            }
+
+            int? hotelId = null;
+            if (User.IsInRole("SuperAdmin") &&
+                string.Equals(User.FindFirst("can_view_all_hotels")?.Value, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                if (int.TryParse(Request.Headers["X-Hotel-Id"].FirstOrDefault(), out var selectedHotelId)
+                    && selectedHotelId > 0)
+                    hotelId = selectedHotelId;
+            }
+            else if (int.TryParse(User.FindFirst("hotel_id")?.Value, out var assignedHotelId)
+                && assignedHotelId > 0)
+            {
+                hotelId = assignedHotelId;
+            }
+
+            if (!hotelId.HasValue)
+                return BadRequest(new { message = "Select a property before searching for customers." });
+
+            var normalizedMobile = NormalizePhone(mobile);
+            var firstNameFilter = (firstName ?? string.Empty).Trim();
+            var lastNameFilter = (lastName ?? string.Empty).Trim();
+            var emailFilter = (email ?? string.Empty).Trim();
+
+            var guests = await _unitOfWork.Guests.GetAllQueryable()
+                .Where(g => g.HotelId == hotelId.Value)
+                .Include(g => g.Bookings.Where(b =>
+                    b.HotelId == hotelId.Value &&
+                    (b.Status == BookingStatus.CheckedOut || b.Status == BookingStatus.Completed)))
+                    .ThenInclude(b => b.ReservationRooms)
+                .ToListAsync();
+
+            var matches = guests
+                .Where(g =>
+                    (string.IsNullOrEmpty(normalizedMobile) ||
+                        NormalizePhone(g.Phone).Contains(normalizedMobile, StringComparison.Ordinal)) &&
+                    (string.IsNullOrEmpty(firstNameFilter) ||
+                        g.FirstName.Contains(firstNameFilter, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(lastNameFilter) ||
+                        g.LastName.Contains(lastNameFilter, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(emailFilter) ||
+                        g.Email.Contains(emailFilter, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(g => g.Id)
+                .Take(25)
+                .Select(g =>
+                {
+                    var visits = g.Bookings
+                        .OrderByDescending(b => b.BookingDate)
+                        .Select(b => new
+                        {
+                            bookingNumber = b.BookingNumber,
+                            bookingDate = b.BookingDate,
+                            checkIn = b.ReservationRooms.OrderBy(r => r.CheckInDate).Select(r => (DateTime?)r.CheckInDate).FirstOrDefault(),
+                            checkOut = b.ReservationRooms.OrderByDescending(r => r.CheckOutDate).Select(r => (DateTime?)r.CheckOutDate).FirstOrDefault()
+                        })
+                        .ToList();
+
+                    return new
+                    {
+                        title = g.Title,
+                        firstName = g.FirstName,
+                        lastName = g.LastName,
+                        mobile = g.Phone,
+                        address = g.Address,
+                        email = g.Email,
+                        gstin = g.Gstin,
+                        nationality = g.Nationality,
+                        visitCount = visits.Count,
+                        visits
+                    };
+                })
+                .ToList();
+
+            return Ok(matches);
+        }
+
+        [Authorize]
         [HttpGet("guest-by-mobile")]
         public async Task<IActionResult> GetGuestByMobile([FromQuery] string mobile)
         {
@@ -99,15 +193,29 @@ namespace HotelRestaurant.Api.Controllers
                 return BadRequest(new { message = "Select a property before searching for a guest." });
 
             var guests = await _unitOfWork.Guests.GetAllQueryable()
-                .Where(g => g.HotelId == hotelId.Value && g.Phone == normalizedMobile)
+                .Where(g => g.HotelId == hotelId.Value)
                 .Include(g => g.Bookings.Where(b =>
                     b.HotelId == hotelId.Value &&
                     (b.Status == BookingStatus.CheckedOut || b.Status == BookingStatus.Completed)))
                     .ThenInclude(b => b.ReservationRooms)
                 .ToListAsync();
 
-            var guest = guests.OrderByDescending(g => g.Id).FirstOrDefault();
-            var visits = guests
+            var matchingGuests = guests
+                .Where(g =>
+                {
+                    var guestMobile = NormalizePhone(g.Phone);
+                    return guestMobile.Length >= 7 &&
+                        (guestMobile == normalizedMobile ||
+                        guestMobile.EndsWith(normalizedMobile, StringComparison.Ordinal) ||
+                        normalizedMobile.EndsWith(guestMobile, StringComparison.Ordinal));
+                })
+                .ToList();
+
+            var guest = matchingGuests
+                .OrderByDescending(g => NormalizePhone(g.Phone) == normalizedMobile)
+                .ThenByDescending(g => g.Id)
+                .FirstOrDefault();
+            var visits = matchingGuests
                 .SelectMany(g => g.Bookings)
                 .OrderByDescending(b => b.BookingDate)
                 .Select(b => new
