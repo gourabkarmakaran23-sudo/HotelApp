@@ -1,66 +1,63 @@
 <div class="dashboard2-container">
+  <div class="stay-over-header">
+    <h1>Stay-Over Dashboard</h1>
+    <button class="refresh-button" (click)="fetchRealDashboardData()">&#8635; Refresh</button>
+  </div>
+
+  <div class="stay-over-filter-row">
+    <div class="filter-field">
+      <label>Date</label>
+      <input type="date" [(ngModel)]="selectedDate" />
+    </div>
+    <div class="filter-field">
+      <label>Floor</label>
+      <select [(ngModel)]="selectedFloor">
+        <option>All Floors</option>
+        <option value="1st Floor">1st Floor</option>
+        <option value="2nd Floor">2nd Floor</option>
+        <option value="3rd Floor">3rd Floor</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Room Type</label>
+      <select [(ngModel)]="selectedRoomType">
+        <option>All Room Types</option>
+        <option value="DELUXE">Deluxe</option>
+        <option value="EXECUTIVE">Executive</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Status</label>
+      <select [(ngModel)]="activeFilterTab">
+        <option>All</option>
+        <option>Occupied</option>
+        <option>Vacant</option>
+        <option>Arrived</option>
+        <option>Stay Over</option>
+      </select>
+    </div>
+  </div>
   
   <!-- 1st Layer: Top Summary KPI Tiles Matrix -->
   <div class="metrics-row-grid">
-    <div class="metric-tile tile-occupied">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.occupiedRooms }}</span>
-        <span class="tile-icon">📅</span>
-      </div>
-      <div class="tile-label">Occupied Rooms</div>
-      <div class="tile-indicator red-bar"></div>
-    </div>
-
-    <div class="metric-tile tile-vacant">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.vacantRooms }}</span>
-        <span class="tile-icon">📅</span>
-      </div>
-      <div class="tile-label">Vacant Rooms</div>
-      <div class="tile-indicator green-bar"></div>
-    </div>
-
-    <div class="metric-tile tile-arrival">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.expectedArrival }}</span>
-        <span class="tile-icon">👥</span>
-      </div>
-      <div class="tile-label">Expected Arrival</div>
-      <div class="tile-indicator blue-bar"></div>
-    </div>
-
-    <div class="metric-tile tile-departure">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.expectedDeparture }}</span>
-        <span class="tile-icon">🚪</span>
-      </div>
-      <div class="tile-label">Expected Departure</div>
-      <div class="tile-indicator yellow-bar"></div>
-    </div>
-
-    <div class="metric-tile tile-checkedin">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.todaysCheckedIn }}</span>
-        <span class="tile-icon">📥</span>
-      </div>
-      <div class="tile-label">Today's Checked In</div>
-      <div class="tile-indicator teal-bar"></div>
-    </div>
-
-    <div class="metric-tile tile-inhouse">
-      <div class="tile-body">
-        <span class="tile-count">{{ metrics.inHouseGuests }}</span>
-        <span class="tile-icon">👥</span>
-      </div>
-      <div class="tile-label">In House Guests</div>
-      <div class="tile-indicator purple-bar"></div>
-    </div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.occupiedRooms }}</span><span class="tile-label">Total Rooms</span><span class="tile-indicator red-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.vacantRooms }}</span><span class="tile-label">Available Rooms</span><span class="tile-indicator green-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.maintenanceRooms }}</span><span class="tile-label">Maintenance</span><span class="tile-indicator yellow-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.occupiedRooms }}</span><span class="tile-label">Occupied Rooms</span><span class="tile-indicator blue-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.expectedArrival }}</span><span class="tile-label">To Arrive</span><span class="tile-indicator blue-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.todaysCheckedIn }}</span><span class="tile-label">Checked In</span><span class="tile-indicator teal-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.stayOverGuests }}</span><span class="tile-label">Stay Over</span><span class="tile-indicator purple-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.dueOutRooms }}</span><span class="tile-label">To Depart</span><span class="tile-indicator green-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.checkedOutRooms }}</span><span class="tile-label">Checked Out</span><span class="tile-indicator purple-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.walkInGuests }}</span><span class="tile-label">Walk-in</span><span class="tile-indicator blue-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.noShowGuests }}</span><span class="tile-label">No Show</span><span class="tile-indicator red-bar"></span></div>
+    <div class="metric-tile"><span class="tile-count">{{ metrics.cancelledRooms }}</span><span class="tile-label">Cancel Rooms</span><span class="tile-indicator red-bar"></span></div>
   </div>
 
   <!-- 2nd Layer: Rooms Overview Frame Section Block -->
   <div class="dashboard-section panel-card">
     <div class="panel-header-toolbar">
-      <h3>Rooms Overview</h3>
+      <h3>Room Availability</h3>
       <div class="toolbar-filter-controls">
         <!-- Quick Filter Switcher Tags Tabs -->
         <div class="status-tags-group">

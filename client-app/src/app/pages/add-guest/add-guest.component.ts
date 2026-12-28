@@ -17,6 +17,17 @@ interface GuestProfile {
   idType: string;
   idNumber: string;
   uploadedFileName?: string; // <-- ADD THIS FIELD TO TRACK UPLOADS
+  contactType?: string;
+  email?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  zipCode?: string;
+  address?: string;
+  dateOfBirth?: string;
+  anniversary?: string;
+  nationality?: string;
+  occupation?: string;
 }
 
 @Component({
@@ -36,6 +47,13 @@ export class AddGuestComponent implements OnInit {
   showAddGuestModal = false;
   isEditMode = false;
   editingIndex: number | null = null;
+  guestModalStep: 'details' | 'identity' = 'details';
+  identityFrontFile: File | null = null;
+  identityBackFile: File | null = null;
+  guestPhotoFile: File | null = null;
+  identityFrontPreview = '';
+  identityBackPreview = '';
+  guestPhotoPreview = '';
 
   guestForm: GuestProfile = {
     roomNo: '',
@@ -229,6 +247,7 @@ deleteGuest(index: number): void {
   openAddGuestModal(): void {
     this.isEditMode = false;
     this.editingIndex = null;
+    this.guestModalStep = 'details';
     this.clearForm();
 
     // Default to the first room item in the list allocation
@@ -241,6 +260,7 @@ deleteGuest(index: number): void {
   editGuest(index: number): void {
     this.isEditMode = true;
     this.editingIndex = index;
+    this.guestModalStep = 'details';
     // Deep copy form properties to populate all input text models perfectly on edit
     this.guestForm = {
       roomNo: String(this.guests[index].roomNo || '').trim(),
@@ -303,6 +323,7 @@ saveGuestSubmit(): void {
   this.bookingService.updateBookingOccupants(this.bookingId, payload)
     .subscribe({
       next: (response: any) => {
+        this.uploadPendingGuestFiles();
         this.closeGuestModal();
         this.loadLiveBookingData(); // Safely reloads and keeps empty rooms intact
       },
@@ -312,6 +333,86 @@ saveGuestSubmit(): void {
       }
     });
 }
+
+  openIdentityStep(): void {
+    if (!this.guestForm.guestFirstName.trim() || !this.guestForm.mobile.trim()) {
+      this.alertService.error('First name and mobile details are mandatory parameters.');
+      return;
+    }
+    this.guestModalStep = 'identity';
+  }
+
+  onGuestFileSelected(event: Event, kind: 'front' | 'back' | 'photo'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] || null;
+    if (!file) return;
+
+    if (kind === 'front') {
+      this.identityFrontFile = file;
+      this.readFilePreview(file, 'front');
+    } else if (kind === 'back') {
+      this.identityBackFile = file;
+      this.readFilePreview(file, 'back');
+    } else {
+      this.guestPhotoFile = file;
+      this.readFilePreview(file, 'photo');
+    }
+  }
+
+  private readFilePreview(file: File, kind: 'front' | 'back' | 'photo'): void {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const preview = String(reader.result || '');
+      if (kind === 'front') this.identityFrontPreview = preview;
+      else if (kind === 'back') this.identityBackPreview = preview;
+      else this.guestPhotoPreview = preview;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  private uploadPendingGuestFiles(): void {
+    if (!this.bookingId) return;
+    const roomNo = this.guestForm.roomNo;
+    const guestFirstName = this.guestForm.guestFirstName;
+    const isEditMode = this.isEditMode;
+    const editingIndex = this.editingIndex;
+
+    const uploadForGuest = (guestId: number | undefined) => {
+      const files = [
+        this.identityFrontFile,
+        this.identityBackFile,
+        this.guestPhotoFile
+      ].filter((file): file is File => file !== null);
+
+      files.forEach(file => {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('bookingId', String(this.bookingId));
+        if (guestId) formData.append('bookingGuestId', String(guestId));
+        formData.append('roomNo', roomNo);
+        formData.append('guestFirstName', guestFirstName);
+        this.bookingService.uploadBookingDocument(formData).subscribe({
+          next: () => this.alertService.success(`${file.name} uploaded successfully.`),
+          error: () => this.alertService.error(`Failed to upload ${file.name}.`)
+        });
+      });
+    };
+
+    if (isEditMode && editingIndex !== null) {
+      const guestId = this.guests[editingIndex]?.id;
+      uploadForGuest(guestId);
+      return;
+    }
+
+    this.bookingService.getBookingById(this.bookingId).subscribe({
+      next: (booking: any) => {
+        const matchingGuest = booking.bookingGuests?.find((guest: any) =>
+          String(guest.roomNo || guest.roomNumber || '').trim() === roomNo
+        );
+        uploadForGuest(matchingGuest?.id);
+      }
+    });
+  }
 
   closeGuestModal(): void {
     this.showAddGuestModal = false;
@@ -399,5 +500,12 @@ navigateToPayment(): void {
       idType: 'Aadhar Card',
       idNumber: ''
     };
+    this.guestModalStep = 'details';
+    this.identityFrontFile = null;
+    this.identityBackFile = null;
+    this.guestPhotoFile = null;
+    this.identityFrontPreview = '';
+    this.identityBackPreview = '';
+    this.guestPhotoPreview = '';
   }
 }

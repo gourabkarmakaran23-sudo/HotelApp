@@ -75,6 +75,7 @@ export class UpcomingCheckinComponent implements OnInit {
       const trigger = (event.target as HTMLElement).closest('.btn-action-trigger') as HTMLElement || (event.target as HTMLElement);
       const rect = trigger.getBoundingClientRect();
       const menuWidth = 220;
+      const menuHeight = 370;
       const spacing = 12;
       const rightSpace = window.innerWidth - rect.right;
 
@@ -86,7 +87,11 @@ export class UpcomingCheckinComponent implements OnInit {
         row.menuLeft = `${Math.min(window.innerWidth - menuWidth - spacing, rect.right - menuWidth)}px`;
       }
 
-      row.menuTop = `${Math.round(rect.bottom + 6)}px`;
+      let top = rect.bottom + 6;
+      if (top + menuHeight > window.innerHeight - spacing) {
+        top = rect.top - menuHeight - 6;
+      }
+      row.menuTop = `${Math.round(Math.max(spacing, top))}px`;
       row.menuFixed = true;
     } else {
       row.menuFixed = false;

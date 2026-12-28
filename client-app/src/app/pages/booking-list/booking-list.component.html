@@ -28,49 +28,10 @@
   <p class="booking-load-error" role="alert" *ngIf="loadError">{{ loadError }}</p>
 
   <ng-container *ngIf="!requiresPropertySelection">
-  <!-- Filters -->
-  <div class="filters-card">
-    <div class="filter-row">
-      <div class="filter-group">
-        <label>Check-In From Date</label>
-        <input type="date" class="filter-input" [(ngModel)]="filters.checkInFrom" />
-      </div>
-      <div class="filter-group">
-        <label>Check-Out To Date</label>
-        <input type="date" class="filter-input" [(ngModel)]="filters.checkOutTo" />
-      </div>
-      <div class="filter-group">
-        <label>Customer Name</label>
-        <input type="text" class="filter-input" placeholder="Customer Name" [(ngModel)]="filters.customerName" />
-      </div>
-      <div class="filter-group">
-        <label>Guest Name</label>
-        <input type="text" class="filter-input" placeholder="Guest Name" [(ngModel)]="filters.guestName" />
-      </div>
-    </div>
-    <div class="filter-row">
-      <div class="filter-group">
-        <label>Ref. Booking No.</label>
-        <input type="text" class="filter-input" placeholder="Ref. Booking No." [(ngModel)]="filters.refBookingNo" />
-      </div>
-      <div class="filter-group">
-        <label>Payment Status</label>
-        <select class="filter-input" [(ngModel)]="filters.paymentStatus">
-          <option value="">Select Status</option>
-          <option value="Paid">Paid</option>
-          <option value="Pending">Pending</option>
-          <option value="Partial">Partial</option>
-        </select>
-      </div>
-      <div class="filter-actions">
-        <button class="btn-search" (click)="applyFilters()">
-          <span class="material-icons">search</span> Search
-        </button>
-        <button class="btn-clear" (click)="clearFilters()">
-          <span class="material-icons">clear</span> Clear
-        </button>
-      </div>
-    </div>
+  <div class="booking-filter-trigger">
+    <button class="btn-filter" type="button" (click)="showBookingFilter = true">
+      <span class="material-icons">filter_alt</span> Search
+    </button>
   </div>
 
   <!-- Toolbar -->
@@ -121,6 +82,53 @@
         <input type="checkbox" [checked]="col.visible" (change)="toggleColumn(col)" />
         {{ col.headerName }}
       </label>
+    </div>
+  </div>
+
+  <div class="booking-filter-overlay" *ngIf="showBookingFilter" (click)="showBookingFilter = false">
+    <div class="booking-filter-modal" (click)="$event.stopPropagation()" role="dialog" aria-label="Filter bookings">
+      <div class="booking-filter-header">
+        <h2><span class="material-icons">filter_alt</span> Filter bookings</h2>
+        <button type="button" class="booking-filter-close" (click)="showBookingFilter = false">&times;</button>
+      </div>
+      <div class="booking-filter-body">
+        <div class="filter-group">
+          <label>Check-In From Date</label>
+          <input type="date" class="filter-input" [(ngModel)]="filters.checkInFrom" />
+        </div>
+        <div class="filter-group">
+          <label>Check-Out To Date</label>
+          <input type="date" class="filter-input" [(ngModel)]="filters.checkOutTo" />
+        </div>
+        <div class="filter-group">
+          <label>Customer Name</label>
+          <input type="text" class="filter-input" placeholder="Customer Name" [(ngModel)]="filters.customerName" />
+        </div>
+        <div class="filter-group">
+          <label>Guest Name</label>
+          <input type="text" class="filter-input" placeholder="Guest Name" [(ngModel)]="filters.guestName" />
+        </div>
+        <div class="filter-group">
+          <label>Ref. Booking No.</label>
+          <input type="text" class="filter-input" placeholder="Ref. Booking No." [(ngModel)]="filters.refBookingNo" />
+        </div>
+        <div class="filter-group">
+          <label>Payment Status</label>
+          <select class="filter-input" [(ngModel)]="filters.paymentStatus">
+            <option value="">Select Status</option>
+            <option value="Paid">Paid</option>
+            <option value="Pending">Pending</option>
+            <option value="Partial">Partial</option>
+          </select>
+        </div>
+      </div>
+      <div class="booking-filter-footer">
+        <button type="button" class="btn-clear" (click)="clearFilters()">Reset</button>
+        <button type="button" class="btn-search" (click)="showBookingFilter = false">Close</button>
+        <button type="button" class="btn-filter-search" (click)="applyFilters(); showBookingFilter = false">
+          <span class="material-icons">search</span> Search
+        </button>
+      </div>
     </div>
   </div>
 

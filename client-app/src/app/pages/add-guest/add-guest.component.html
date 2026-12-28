@@ -88,11 +88,11 @@
 <div class="modal-overlay-layer" *ngIf="showAddGuestModal">
   <div class="pms-fluid-modal">
     <div class="pms-modal-header">
-      <h3>{{ isEditMode ? 'Modify Guest Context' : 'Guest Details Entry Form' }}</h3>
+      <h3>Guest Details</h3>
       <button class="close-dismiss-btn" (click)="closeGuestModal()">&times;</button>
     </div>
 
-    <div class="pms-modal-body">
+    <div class="pms-modal-body" *ngIf="guestModalStep === 'details'">
       <div class="pms-grid-form">
 
         <div class="form-field-wrapper full-width">
@@ -159,12 +159,114 @@
             class="pms-input" />
         </div>
 
+        <div class="form-field-wrapper">
+          <label>Contact Type</label>
+          <select [(ngModel)]="guestForm.contactType" class="pms-select">
+            <option value="Primary">Primary</option>
+            <option value="Secondary">Secondary</option>
+          </select>
+        </div>
+        <div class="form-field-wrapper">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="guestForm.email" placeholder="guest@email.com" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>DOB</label>
+          <input type="date" [(ngModel)]="guestForm.dateOfBirth" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>Anniversary</label>
+          <input type="date" [(ngModel)]="guestForm.anniversary" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>Nationality</label>
+          <input type="text" [(ngModel)]="guestForm.nationality" placeholder="Nationality" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>Occupation</label>
+          <input type="text" [(ngModel)]="guestForm.occupation" placeholder="Occupation" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>Country</label>
+          <input type="text" [(ngModel)]="guestForm.country" placeholder="Country" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>State</label>
+          <input type="text" [(ngModel)]="guestForm.state" placeholder="State" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>City</label>
+          <input type="text" [(ngModel)]="guestForm.city" placeholder="City" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper">
+          <label>Zipcode</label>
+          <input type="text" [(ngModel)]="guestForm.zipCode" placeholder="Zipcode" class="pms-input" />
+        </div>
+        <div class="form-field-wrapper full-width">
+          <label>Address</label>
+          <textarea [(ngModel)]="guestForm.address" rows="2" placeholder="Address" class="pms-input"></textarea>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="pms-modal-body identity-step" *ngIf="guestModalStep === 'identity'">
+      <div class="identity-photo-grid">
+        <div class="identity-panel">
+          <h4>Identity Details</h4>
+          <div class="identity-fields">
+            <div class="form-field-wrapper">
+              <label>Identity Type</label>
+              <select [(ngModel)]="guestForm.idType" class="pms-select">
+                <option value="Aadhar Card">Aadhar Card</option>
+                <option value="Passport">Passport</option>
+                <option value="Driving License">Driving License</option>
+                <option value="Voter ID">Voter ID</option>
+              </select>
+            </div>
+            <div class="form-field-wrapper">
+              <label>ID #</label>
+              <input type="text" [(ngModel)]="guestForm.idNumber" placeholder="Identity number" class="pms-input" />
+            </div>
+          </div>
+
+          <div class="identity-uploads">
+            <label class="identity-upload-box" [class.has-preview]="identityFrontPreview">
+              <input type="file" accept="image/*,application/pdf" (change)="onGuestFileSelected($event, 'front')" />
+              <img *ngIf="identityFrontPreview" [src]="identityFrontPreview" alt="Identity front preview" />
+              <strong *ngIf="!identityFrontPreview">Front Side</strong>
+              <span *ngIf="!identityFrontPreview">Drag and Drop or choose a file</span>
+              <span *ngIf="identityFrontPreview">{{ identityFrontFile?.name }}</span>
+            </label>
+            <label class="identity-upload-box" [class.has-preview]="identityBackPreview">
+              <input type="file" accept="image/*,application/pdf" (change)="onGuestFileSelected($event, 'back')" />
+              <img *ngIf="identityBackPreview" [src]="identityBackPreview" alt="Identity back preview" />
+              <strong *ngIf="!identityBackPreview">Back Side</strong>
+              <span *ngIf="!identityBackPreview">Drag and Drop or choose a file</span>
+              <span *ngIf="identityBackPreview">{{ identityBackFile?.name }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="photo-panel">
+          <h4>Guest Image</h4>
+          <label class="guest-photo-box" [class.has-preview]="guestPhotoPreview">
+            <input type="file" accept="image/*" (change)="onGuestFileSelected($event, 'photo')" />
+            <img *ngIf="guestPhotoPreview" [src]="guestPhotoPreview" alt="Guest preview" />
+            <span *ngIf="!guestPhotoPreview" class="guest-photo-placeholder">👤</span>
+            <strong *ngIf="!guestPhotoPreview">Guest Image</strong>
+            <span *ngIf="!guestPhotoPreview">Choose image</span>
+            <span *ngIf="guestPhotoPreview">{{ guestPhotoFile?.name }}</span>
+          </label>
+        </div>
       </div>
     </div>
 
     <div class="pms-modal-footer">
       <button class="pms-btn-secondary" (click)="closeGuestModal()">Cancel</button>
-      <button class="pms-btn-primary" (click)="saveGuestSubmit()">
+      <button *ngIf="guestModalStep === 'identity'" class="pms-btn-secondary" (click)="guestModalStep = 'details'">Back</button>
+      <button *ngIf="guestModalStep === 'details'" class="pms-btn-primary" (click)="openIdentityStep()">Next</button>
+      <button *ngIf="guestModalStep === 'identity'" class="pms-btn-primary" (click)="saveGuestSubmit()">
         {{ isEditMode ? 'Apply Updates' : 'Commit Details' }}
       </button>
     </div>

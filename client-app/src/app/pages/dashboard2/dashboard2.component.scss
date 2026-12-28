@@ -7,13 +7,48 @@
   background-color: #f4f6f9;
 }
 
+.stay-over-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  h1 { margin: 0; font-size: 1.25rem; color: #1f2937; }
+  .refresh-button {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    border-radius: 6px;
+    padding: 0.55rem 0.8rem;
+    color: #374151;
+    cursor: pointer;
+  }
+}
+
+.stay-over-filter-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 1rem;
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    label { font-size: 0.75rem; color: #64748b; }
+    input, select {
+      height: 38px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 0 0.65rem;
+      background: #fff;
+    }
+  }
+}
+
 /* Layer 1: Tile Matrix CSS Blueprint */
 .metrics-row-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(82px, 1fr));
   gap: 1rem;
 
-  @media (max-width: 1400px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 1500px) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @media (max-width: 1024px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 768px) { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 }
 

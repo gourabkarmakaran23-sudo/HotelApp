@@ -153,9 +153,11 @@ export class CheckinComponent implements OnInit {
   }
 
   addGuest(): void {
-
-    this.router.navigateByUrl('/add-guest');
-
+    this.router.navigate(['/add-guest'], {
+      queryParams: this.guestRows.length > 0 && this.guestRows[0].bookingId
+        ? { bookingId: this.guestRows[0].bookingId }
+        : {}
+    });
   }
 
   toggleRowMenu(row: GuestRow, ev?: MouseEvent): void {
@@ -218,7 +220,12 @@ export class CheckinComponent implements OnInit {
             )
           );
 
-        const top = rect.bottom + 6;
+        const menuHeight = 370;
+        let top = rect.bottom + 6;
+        if (top + menuHeight > window.innerHeight - 8) {
+          top = rect.top - menuHeight - 6;
+        }
+        top = Math.max(8, top);
 
         row.menuLeft = `${Math.round(left)}px`;
 
@@ -255,11 +262,9 @@ export class CheckinComponent implements OnInit {
   }
 
   addGuestRow(row: GuestRow): void {
-
     this.closeAllMenus();
-
-    this.router.navigateByUrl('/add-guest');
-
+    const bookingId = row.bookingId || row.reservationId || row.id;
+    this.router.navigate(['/add-guest'], { queryParams: { bookingId } });
   }
 
   checkOutRow(row: GuestRow): void {
