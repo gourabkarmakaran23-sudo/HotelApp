@@ -8,7 +8,7 @@ export interface Room {
   roomNumber: string;
   // floorNumber: number;
   floorNo: number; // Matches backend property name
-  roomTypeId: number; // Matches foreign key to RoomTypes entity
+  roomTypesId: number;
   roomType?: any;     // Optional navigation object if included
   capacity: number;
   price: number;

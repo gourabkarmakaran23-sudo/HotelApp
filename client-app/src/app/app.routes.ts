@@ -181,7 +181,7 @@ export const routes: Routes = [
   {path: 'stock-report', loadComponent: () => import('./pages/masters/stock-report/stock-report.component').then(m => m.StockReportComponent), canActivate: [AuthGuard] },
   {path: 'stock-details', loadComponent: () => import('./pages/masters/stock-details/stock-details.component').then(m => m.StockDetailsComponent), canActivate: [AuthGuard] },
   
-  // { path: 'tariff', loadComponent: () => import('./pages/masters/tariff/tariff.component').then(m => m.TariffComponent), canActivate: [AuthGuard] },
+  { path: 'tariff', loadComponent: () => import('./pages/room-tariff/room-tariff.component').then(m => m.RoomTariffComponent), canActivate: [AuthGuard] },
   // { path: 'room-types', loadComponent: () => import('./pages/masters/room-types/room-types.component').then(m => m.RoomTypesComponent), canActivate: [AuthGuard] },
   // { path: 'rooms', loadComponent: () => import('./pages/masters/rooms/rooms.component').then(m => m.RoomsComponent), canActivate: [AuthGuard] },
   // { path: 'payment', loadComponent: () => import('./pages/masters/payment-settings/payment-settings.component').then(m => m.PaymentSettingsComponent), canActivate: [AuthGuard] },
